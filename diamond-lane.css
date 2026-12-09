@@ -13,9 +13,6 @@
    "Clause text" boxes — the explanatory framing around those boxes). Placed first in the file so it
    always parses, independent of anything later on (this stylesheet is long and still growing). */
 .cr-note-hidden { display: none !important; }
-/* Per-Clause "Hide notes" toggle (diamond-lane.js) — a separate class, so it and "Clauses Only"
-   never undo each other. */
-.cr-notes-collapsed { display: none !important; }
 
 /* "Clauses Only" mode — one quiet, bounded object per whole Clause, marked by a thin rule above
    and below rather than a shaded box per numbered sub-provision. Blue stays reserved for the
@@ -544,7 +541,9 @@ div.cltxt h3 {
     font-weight: bold;
     margin-left: -.5em;     /* was -1em: box now lines up with the Clause text boxes below */
     margin-bottom: 1em;
+/*
     background-color: #e6f1ff;
+*/
     padding: .55em .9em .4em .9em;
 }
 
@@ -581,7 +580,9 @@ div.pr-txt.outline-6,
 div.pr-cont.outline-5,
 div.pr-cont.outline-6 {
     font-family: sans-serif;
+/*
     background-color: #e6f1ff;
+*/
     position: relative;
     padding: .55em .9em .4em .9em;
     /* Same trick as div.pr-top h3 below: the negative margin cancels the left padding, so this
@@ -593,7 +594,7 @@ div.pr-cont.outline-6 {
 
 .rule-ref {
     font-size: 0.85em;
-    white-space: nowrap;
+    white-space: nowrap;2
     color:  #2980B9;
 }
 ol.rule-table {
@@ -615,7 +616,7 @@ ol.rule-table > li::before {
 }
 
 ol.rule-table > li > p {
-    margin: 0;
+    margin: 0 0 .75em 0;
 }
 
 ol.rule-table > li > p:nth-of-type(n+3) {
@@ -652,24 +653,49 @@ ol.rule-table > li > p:nth-of-type(n+3) {
 }
 */
 
-div.pr-sub,
+div.pr-top {
+    padding: .55em .9em .4em .9em;
+    margin: 5em 0 2em 0;
+    border: thin solid gray;
+    font-family: sans-serif;
+}
+
+div.pr-top h3 {
+    margin-top: 0;
+}
+
+
 div.pr-top div.outline-4,
 div.pr-topp div.outline-4 {
     /* No left/right margin: a numbered sub-heading's own wrapper no longer indents the Clause text
        box nested inside it, so the box's left edge — set by its own margin-left above — lines up
        with the Clause title's, in both the normal view and "Clauses Only" mode. */
     font-family: sans-serif;
+/*
     background-color: #e6f1ff;
+*/
+    position: relative;
+    padding: .55em .9em .4em .9em;
+    margin: 0;
+}
+
+div.pr-sub {
+    /* No left/right margin: a numbered sub-heading's own wrapper no longer indents the Clause text
+       box nested inside it, so the box's left edge — set by its own margin-left above — lines up
+       with the Clause title's, in both the normal view and "Clauses Only" mode. */
+    font-family: sans-serif;
+    border: thin solid gray;
     position: relative;
     padding: .55em .9em .4em .9em;
     margin: 0 0 2em 0;
 }
 
+div.pr-sub h4,
 div.pr-top div.outline-4 h4,
 div.pr-topp div.outline-4 h4 {
     font-family: sans-serif;
     font-size: 1em;
-    margin-top: 0em;
+    margin-top: -1em;
     margin-bottom: -1em;
     text-wrap: balance;
     /* Align the h4 heading with the clause/comment visual grid. */
@@ -862,47 +888,104 @@ div.addl.outline-4 [role="doc-toc"] i {
    older pages keep working)
    ======================================================================== */
 
-/* A Comment sits inside a blue Clause box (div.pr-top div.outline-4, or a "Clause text" box —
-   both use the same .55em .9em .4em .9em padding). Give the Comment its own near-white page
-   background instead of letting the parent's blue show through, and pull it out by exactly the
-   parent's own left/right/bottom padding (negative margins matching those padding values) so the
-   Comment's background reaches the parent box's outer edges on those sides, painting over the
-   blue there instead of leaving a blue margin around (and under) the Comment. The top is left
-   alone on purpose — the Clause text above the Comment should stay blue.
-   Selector is "div.pr-top div.cmtry/.cmt", not just ".cmtry"/".cmt": a Comment also carries an
-   "outline-N" class (e.g. "outline-5 cmt"), and "div.pr-top div.outline-5 { margin-bottom: 3em }"
-   above has that same two-class-plus-type specificity — a plain ".cmt" rule would lose the
-   margin-bottom tug-of-war to it regardless of source order, leaving a strip of blue showing
-   below the Comment. Matching that specificity here, later in the file, wins on source order. */
+/* A Comment is styled as a card matching the Footnote Window (see FOOTNOTE WINDOW below):
+   white background, thin blue border with a heavier blue top edge, rounded corners, a soft
+   shadow, and its heading set as a small bold blue sans-serif header strip. The shadow is
+   lighter than the Footnote Window's, since a Comment sits in the page rather than floating
+   over it.
+   Selectors carry the div.pr-top / div.pr-topp prefixes because a Comment also has an
+   "outline-N" class, and "div.pr-top div.outline-5 { margin-bottom: 3em }" above has the same
+   specificity as "div.pr-top div.cmt" — matching it here, later in the file, wins on source
+   order. The bare forms cover any Comment outside a Clause. */
+div.cmtry,
+div.cmt,
 div.pr-top div.cmtry,
 div.pr-top div.cmt,
+div.pr-topp div.cmtry,
 div.pr-topp div.cmt {
     font-family: Georgia, serif;
-    font-size: 1em;
-    background-color: #fcfcfc;
-    margin: 2em -.9em -.4em -.9em;
-    padding: .75em .9em .75em .9em;
+    font-size: .85em;
+    line-height: 1.55;
+    background-color: #fff;
+    border: 1px solid #2980B9;
+    border-top: 4px solid #2980B9;
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    margin: 1em 2em;
+    padding: 0 .9em .6em;
 }
 
+/* The Comment's own heading ("Comment:", "Reading:", ...) is the card's header strip. Negative
+   side margins let its divider line run edge to edge, like the Footnote Window's. */
+div.cmtry > h6:first-child,
+div.cmt > h4:first-child,
+div.cmt > h5:first-child,
+div.cmt > h6:first-child {
+    font-family: Arial, "Helvetica Neue", Helvetica, sans-serif !important;
+    font-size: .8em !important;
+    font-weight: bold !important;   /* "div.pr-top div.outline-4 h5" above sets normal, and outranks this */
+    font-style: normal;
+    line-height: 1.4;
+    color: #2980B9;
+    margin: 0 -.9em .5em;
+    padding: .35em .9em;
+    border-bottom: 1px solid #e0e0e0;
+}
+div.cmtry > h6:first-child i, div.cmtry > h6:first-child em,
+div.cmt > :first-child i, div.cmt > :first-child em {
+    font-weight: bold;
+}
 
-/* Shared typography for the "Comment" label itself. The older .cmtry export always uses an h6;
-   the current .cmt export uses h5 (confirmed from real page markup), so both are covered. */
+/* Closed click-to-open Comment: just the header strip, no divider or space under it. */
+div.cmt.cr-cmt-collapsible:not(.cr-cmt-open),
+div.cmtry.cr-cmt-collapsible:not(.cr-cmt-open),
+div.pr-top div.cmt.cr-cmt-collapsible:not(.cr-cmt-open),
+div.pr-top div.cmtry.cr-cmt-collapsible:not(.cr-cmt-open),
+div.pr-topp div.cmt.cr-cmt-collapsible:not(.cr-cmt-open) {
+    padding-bottom: 0;
+    /* No card while closed: just the heading. The borders stay, transparent, so the heading
+       doesn't shift when the card appears on opening. */
+    border-color: transparent;
+    background-color: transparent;
+    box-shadow: none;
+}
+div.cr-cmt-collapsible:not(.cr-cmt-open) > [data-cmt-toggle] {
+    border-bottom: 0;
+    margin-bottom: 0;
+}
+
+/* Typography for the old "outline-text-4::before" label, formerly shared with Comment headings. */
 div.pr-top div.outline-text-4::before,
-div.pr-topp div.outline-text-4::before,
-div.cmtry h6,
-div.cmt h5,
-div.cmt h6 {
+div.pr-topp div.outline-text-4::before {
     font-family: Georgia, serif !important;
     font-size: 1em !important;
     font-weight: normal;
     line-height: 1.6em;
-/*    color: #2980B9; */
 }
 
 .cmtry h6, .cmtry h7,
 .cmt h5, .cmt h6, .cmt h7 {
     margin-top: .2em;
 }
+
+.cr-cmt-toggle {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    text-align: left;
+    cursor: pointer;
+}
+.cr-cmt-toggle::before {
+    content: "\25B8";            /* ▸ closed */
+    display: inline-block;
+    width: 1.1em;
+    color: var(--bl-fgd, #2980B9);
+}
+.cr-cmt-toggle[aria-expanded="true"]::before { content: "\25BE"; }   /* ▾ open */
+.cr-cmt-toggle:hover { text-decoration: underline; }
+.cr-cmt-toggle:focus-visible { outline: 2px solid var(--bl-fgd, #2980B9); outline-offset: 2px; }
 
 /* Only .cmtry needs a colon added: its heading text is just "Comment". .cmt's heading text
    already includes the colon ("Comment:") in the exported markup, so adding one here too would
@@ -917,21 +1000,22 @@ div.cmtry h6::after {
 .cmt .outline-text-5,
 .cmt .outline-text-6,
 .cmt .outline-text-7 {
-    color: #555;
+    color: #333;
     font-style: normal;
-    line-height: 1.4em;
+    line-height: 1.55;
     font-weight: normal;
-    background-color: #fcfcfc;
 }
 
 .cmtry p, .cmtry li,
-.cmt p, .cmt li {
-    color: #555;
-}
-
+.cmt p, .cmt li,
 div.cmtry p,
 div.cmt p {
-    color: #555;
+    color: #333;
+}
+.cmt .outline-text-5 > :last-child,
+.cmtry .outline-text-6 > :last-child,
+.cmt p:last-child {
+    margin-bottom: 0;
 }
 
 span.xr {
@@ -983,7 +1067,7 @@ div.indented-sans {
    ======================================================================== */
 
 ol {
-    margin-left: 0;
+    margin-left: -1em;
     list-style-position: inside;
 }
 
@@ -997,7 +1081,7 @@ ol li ol {
 }
 
 ol li ol li {
-    list-style-type: lower-alpha;
+    list-style-type: lower-alpha !important;
     margin-top: .5em;
     margin-bottom: .75em;
 }
@@ -1091,9 +1175,8 @@ html.js-ready div.addl-body:not(.addl-open) {
    button and content span sit naturally in running text. */
 
 cite {
-
     color: #444;   /* was in cite-toggle.css, the only part of it that still applied */
-    display: block !important;
+    display: inline-block !important;
     background-color: inherit !important;
     border: none !important;
     font-family: sans-serif !important;
@@ -1102,7 +1185,7 @@ cite {
 }
 
 
-aside,
+/*
 html.js-ready aside {
     display: block !important;
 
@@ -1112,7 +1195,7 @@ html.js-ready aside {
 
     border: none !important;
 }
-
+*/
 
 /* Section-level "[ expand notes ]" / "[ collapse notes ]" link */
 .section-expander-wrapper {
@@ -1160,27 +1243,25 @@ html.js-ready aside {
 
 
 /*aside, cite */
+/*
 aside {
-  display: block;
-  /* Visual styling */
+  display: inline-block;
   font-size: .88em;
   line-height: 1.4;
-  font-style: normal; /* Override browser default italic */
+  font-style: normal;
   color: #666;
-  
-  /* Prevent orphaned citations */
   page-break-inside: avoid;
 }
-
+*/
 
 /* Position */
-
+/*
 
 aside {
     margin: 1em 5em 2em 5em;
     padding: 10px 20px;
 }
-
+*/
 
 /* Ensure parent containers can accommodate margin notes */
 
@@ -1320,8 +1401,8 @@ img {
     display: block;
     float: right;
     padding: 0 0 0.5rem 0.5rem;
-    margin-top: -11rem;
-    width: 7%;
+    margin-top: -5em;
+    width: 10%;
 }
 
 
@@ -1604,6 +1685,159 @@ div.footdef {
 }
 
 /* ========================================================================
+   FOOTNOTE WINDOW (diamond-lane.js, Part 1 §5)
+   Opens near the bottom of the screen when a footnote reference is clicked.
+   ======================================================================== */
+
+#fn-window {
+    position: fixed;
+    bottom: 1rem;
+    left: 0;                        /* fallback: centered in the viewport; JS normally lines */
+    right: 0;                       /* it up with the text column instead                     */
+    margin: 0 auto;
+    width: min(760px, calc(100vw - 2rem));
+    z-index: 2500;                  /* above the Addendum panel, below the drawer button */
+    display: flex;
+    flex-direction: column;
+    max-height: 45vh;
+    background: #fff;
+    border: 1px solid #2980B9;
+    border-top: 4px solid #2980B9;
+    border-radius: 6px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+    font-family: Georgia, serif;
+    font-size: 0.85em;
+    line-height: 1.55;
+}
+#fn-window[hidden] { display: none; }
+#fn-window:focus { outline: none; }
+
+.fn-window-head {
+    flex: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: .35em .9em;
+    font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
+    font-size: .8em;
+    font-weight: bold;
+    color: #2980B9;
+    border-bottom: 1px solid #e0e0e0;
+}
+.fn-window-close {
+    font: inherit;
+    font-size: 1.5em;
+    line-height: 1;
+    color: #666;
+    background: none;
+    border: 0;
+    padding: 0 .2em;
+    cursor: pointer;
+}
+.fn-window-close:hover { color: #000; }
+
+.fn-window-body {
+    flex: 1 1 auto;
+    min-height: 0;                  /* lets this shrink inside the flex window, so it can scroll */
+    overflow-y: auto;               /* long footnotes scroll inside the window */
+    overscroll-behavior: contain;   /* scrolling to the end doesn't scroll the page behind it */
+    padding: .6em .9em;
+}
+/* The site shows footnote text inline (div.footpara rules above); in the window it's a block. */
+.fn-window-body .footpara,
+.fn-window-body p.footpara { display: block; margin: 0 0 .6em; color: #333; }
+.fn-window-body p:last-child { margin-bottom: 0; }
+
+.fn-window-links {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4em 1.6em;
+    padding: .45em .9em .55em;
+    border-top: 1px solid #e0e0e0;
+    font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
+    font-size: .8em;
+}
+.fn-window-links a { font-weight: bold; }
+.fn-window-links a:hover { text-decoration: underline; }
+
+/* The reference whose footnote is showing */
+a.footref.fn-ref-active {
+    background-color: var(--bkg-yellow);
+    outline: 1px solid #c9b800;
+}
+
+/* ---- Cites and asides (same window; diamond-lane.js hides each body <cite> and <aside> and
+        adds a "Cite" / "Aside" link) ---- */
+
+/* Hidden on the page; its text shows in the window instead. Needs !important (and the extra
+   class) to beat the "cite { display: inline-block !important }" rule in CITATIONS AND ASIDES. */
+cite.cite-collapsed,
+aside.aside-collapsed { display: none !important; }
+
+/* The small-print "Cite" link, raised like a footnote reference */
+button.cite-ref,
+button.aside-ref {
+    font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
+    font-size: .62em;
+    font-weight: normal;
+    display: inline-block;          /* so the active-state highlight has real height */
+    line-height: 1.1;
+    vertical-align: baseline;
+    position: relative;
+    top: -.55em;
+    margin: 0;
+    padding: 0 2px;
+    color: #2980B9;
+    background: none;
+    border: 0;
+    text-decoration: underline;
+    cursor: pointer;
+}
+button.cite-ref:hover, button.aside-ref:hover { color: #1e6a9e; }
+button.cite-ref:focus-visible, button.aside-ref:focus-visible { outline: 2px solid #2980B9; outline-offset: 1px; }
+button.cite-ref.fn-ref-active,
+button.aside-ref.fn-ref-active {
+    background-color: var(--bkg-yellow);
+    outline: 1px solid #c9b800;
+}
+
+/* Cite text in the window: plain window typography, not the small sans-serif cite style */
+.fn-window-body .cite-window-text { color: #333; }
+.fn-window-body .cite-window-text p { margin: 0 0 .6em; color: #333; }
+.fn-window-body .cite-window-text > :last-child { margin-bottom: 0; }
+
+/* Leave some room above a footnote (or reference) when jumping to it */
+a.footnum, a.footref, button.cite-ref, button.aside-ref { scroll-margin-top: 3rem; }
+
+/* Brief highlight on the footnote after "See all footnotes" */
+@keyframes fn-def-flash {
+    from { background-color: var(--bkg-yellow); }
+    to   { background-color: transparent; }
+}
+div.footdef.fn-def-flash,
+button.cite-ref.fn-def-flash,
+button.aside-ref.fn-def-flash { animation: fn-def-flash 2.5s ease-out; }
+
+@media (max-width: 640px) {
+    #fn-window {
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: auto;
+        max-height: 55vh;
+        margin: 0;
+        border-radius: 8px 8px 0 0;
+    }
+}
+
+@media print {
+    #fn-window, button.cite-ref, button.aside-ref { display: none !important; }
+    cite.cite-collapsed { display: inline-block !important; }   /* print shows every cite */
+    aside.aside-collapsed { display: block !important; }        /* ... and every aside */
+}
+
+/* ========================================================================
    MOBILE MENU TOGGLE BUTTON
    ======================================================================== */
 
@@ -1776,6 +2010,14 @@ div.footdef {
         margin-left: 0;
         margin-right: 0;
     }
+
+    /* Comment cards use the full column width on narrow screens */
+    div.cmt, div.cmtry,
+    div.pr-top div.cmt, div.pr-top div.cmtry,
+    div.pr-topp div.cmt, div.pr-topp div.cmtry {
+        margin-left: 0;
+        margin-right: 0;
+    }
 }
 
 /* Extra small phones */
@@ -1944,6 +2186,7 @@ div.footdef {
        below, so the screen-only white-over-blue overlap margins are simply reset here) */
     .cmtry, .cmt,
     div.cmtry, div.cmt {
+        box-shadow: none !important;
         font-size: 9pt !important;
         margin: 6pt 0 6pt 12pt !important;
     }

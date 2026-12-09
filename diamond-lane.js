@@ -1,7 +1,9 @@
 /* diamond-lane.js — the site's one script (replaces lighthouse-all.js and copy-rule.js).
  *
  *   Part 1  Page furniture: hamburger menu, overlay, "incomplete draft" notice (centered over the
- *           content column), collapsible drawer TOC, external links, #top handling.
+ *           content column), collapsible drawer TOC, external links, #top handling, and the
+ *           Footnote / Cite / Aside Window (click a footnote reference, or the "Cite" or "Aside"
+ *           link that stands in for each <cite> and <aside>, to read it without leaving the text).
  *   Part 2  Clause tools: collapsible "Comment" blocks (with a "Show all comments" link in the
  *           notice), "Add to Addendum" buttons + panel, Addendum builder (HTML / print / PDF),
  *           shareable ?addendum= links, Word (.docx) export.
@@ -239,6 +241,299 @@
 
 
   /* ================================================================== *
+   * 5. FOOTNOTE WINDOW and CITE WINDOW
+   *
+   *    Footnotes: clicking a footnote reference ("[fn.3]") opens that
+   *    footnote's text in a window near the bottom of the screen, instead
+   *    of jumping to the Footnotes section. Links in the window:
+   *      "See all footnotes" — closes the window and goes to this
+   *                            footnote in the Footnotes section;
+   *      "Return to text"    — closes the window, leaving the reader
+   *                            where they were.
+   *
+   *    Cites and asides: each <cite> and <aside> in the body text is
+   *    hidden and replaced by a small "Cite" / "Aside" link; clicking it
+   *    opens the text in the same window, with only "Return to text".
+   *    Left alone (shown as the stylesheet styles them): cites and asides
+   *    inside footnotes, a cite inside an aside, and a cite nested inside
+   *    another cite (these last two show within the outer one's window).
+   *
+   *    Either window closes on Escape, the × button, a click outside it,
+   *    or a second click on the same reference / "Cite" link; keyboard
+   *    focus then returns to that reference or link. Ctrl/Cmd/Shift-click
+   *    on a footnote reference still behaves as a normal link.
+   * ================================================================== */
+
+  function initFootnotePopup() {
+    var hasFootnotes = !!document.querySelector("a.footref");
+    var citeLinks = initCiteLinks();
+    if (!hasFootnotes && !citeLinks) { return; }
+
+    var win = null, bodyEl = null, labelEl = null, allLink = null;
+    var activeAnchor = null;  /* the reference or "Cite" link the reader clicked */
+    var activeFnId = "";      /* e.g. "fn.WorldCC" when a footnote is showing */
+    var returnFnId = "", returnAnchor = null;   /* remembered after "See all footnotes" */
+
+    /* Hides each body <aside>, and each top-level body <cite> not inside an aside, putting a
+       small "Aside" / "Cite" link in its place. Returns how many it did. */
+    function initCiteLinks() {
+      var n = 0;
+      function skip(el) {
+        return el.closest("#footnotes, .footdef, #fn-window, .cr-panel") ||
+               el.classList.contains("inline-collapsed");
+      }
+      function collapse(el, kind, label, title) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "inline-ref " + kind + "-ref";
+        b.textContent = label;
+        b.title = title;
+        b.setAttribute("aria-haspopup", "dialog");
+        b._label = label;
+        b._inline = el;
+        b._cite = el;   /* older name, kept for anything that still reads it */
+        /* A hidden element holding a footnote reference gets an id on its link, so the
+           footnote's own backlink can land there (see the a.footnum handling below). */
+        var fr = el.querySelector("a.footref[id]");
+        if (fr) { b.id = kind + "-" + fr.id; }
+        el.classList.add("inline-collapsed", kind + "-collapsed");
+        el._citeRef = b;
+        return b;
+      }
+
+      /* Asides first. An <aside> can't sit inside a <p> in HTML, so the browser closes the
+         paragraph just before it (leaving an empty <p> after it); put the link at the end of
+         that preceding paragraph, so it reads in line with the text, as a "Cite" link does. */
+      document.querySelectorAll("aside").forEach(function (aside) {
+        if (skip(aside) || (aside.parentElement && aside.parentElement.closest("aside"))) { return; }
+        var b = collapse(aside, "aside", "Aside", "Show aside");
+        var prev = aside.previousElementSibling;
+        while (prev && prev.tagName === "P" && !prev.textContent.trim() && !prev.querySelector("img")) {
+          prev = prev.previousElementSibling;
+        }
+        if (prev && prev.tagName === "P") {
+          prev.appendChild(document.createTextNode(" "));
+          prev.appendChild(b);
+        } else {
+          aside.parentNode.insertBefore(b, aside);
+        }
+        n++;
+      });
+
+      /* Then cites — except a cite inside an aside, which keeps the stylesheet's normal cite
+         display (inside the Aside window). */
+      document.querySelectorAll("cite").forEach(function (cite) {
+        if (skip(cite) || cite.closest("aside")) { return; }
+        if (cite.parentElement && cite.parentElement.closest("cite")) { return; }   /* nested */
+        var b = collapse(cite, "cite", "Cite", "Show citation");
+        cite.parentNode.insertBefore(b, cite);
+        n++;
+      });
+      return n;
+    }
+
+    function build() {
+      win = document.createElement("aside");
+      win.id = "fn-window";
+      win.setAttribute("role", "dialog");
+      win.setAttribute("aria-modal", "false");
+      win.setAttribute("aria-labelledby", "fn-window-label");
+      win.setAttribute("tabindex", "-1");
+      win.hidden = true;
+      win.innerHTML =
+        '<div class="fn-window-head">' +
+          '<span id="fn-window-label"></span>' +
+          '<button type="button" class="fn-window-close" aria-label="Close">&times;</button>' +
+        '</div>' +
+        '<div class="fn-window-body"></div>' +
+        '<div class="fn-window-links">' +
+          '<a href="#" class="fn-window-all">See all footnotes</a>' +
+          '<a href="#" class="fn-window-return">Return to text</a>' +
+        '</div>';
+      document.body.appendChild(win);
+      bodyEl = win.querySelector(".fn-window-body");
+      labelEl = win.querySelector("#fn-window-label");
+      allLink = win.querySelector(".fn-window-all");
+
+      win.querySelector(".fn-window-close").addEventListener("click", function () { close(true); });
+      win.querySelector(".fn-window-return").addEventListener("click", function (e) {
+        e.preventDefault();
+        close(true);
+      });
+      allLink.addEventListener("click", function (e) {
+        e.preventDefault();
+        var id = activeFnId, anchor = activeAnchor;
+        close(false);
+        goToFootnote(id, anchor);
+      });
+      /* Any other link inside the window: an in-page link closes the window first, so the reader
+         isn't left with it floating over the new location. (External links already open in a new
+         tab — see initExternalLinks — so the window can stay for those.) */
+      bodyEl.addEventListener("click", function (e) {
+        var a = e.target.closest && e.target.closest("a[href]");
+        if (!a || a.classList.contains("footref")) { return; }
+        if ((a.getAttribute("href") || "").charAt(0) === "#") { close(false); }
+      });
+    }
+
+    function positionOverContent() {
+      /* Line the window up with the text column (not the whole viewport), so it sits under
+         what the reader was reading. Narrow screens: the CSS makes it full-width instead. */
+      var content = document.getElementById("content");
+      if (!content || window.innerWidth <= 640) {
+        win.style.left = ""; win.style.right = ""; win.style.width = ""; return;
+      }
+      var r = content.getBoundingClientRect();
+      var w = Math.min(r.width, 760);
+      win.style.left = Math.max(8, r.left + (r.width - w) / 2) + "px";
+      win.style.right = "auto";
+      win.style.width = w + "px";
+    }
+
+    /* The element that stands for el on the page: el itself, or — when el sits inside a hidden
+       cite (or inside the window, showing that cite's text) — the cite's "Cite" link. */
+    function anchorFor(el) {
+      if (win && win.contains(el)) { return activeAnchor; }
+      var c = el.closest(".inline-collapsed");
+      return (c && c._citeRef) || el;
+    }
+
+    function show(label, content, isFootnote, anchor) {
+      if (!win) { build(); }
+      if (activeAnchor) { activeAnchor.classList.remove("fn-ref-active"); }
+      /* The copy must not duplicate ids already on the page (anchors, headings). */
+      content.removeAttribute("id");
+      [].slice.call(content.querySelectorAll("[id]")).forEach(function (el) { el.removeAttribute("id"); });
+      bodyEl.innerHTML = "";
+      bodyEl.appendChild(content);
+      bodyEl.scrollTop = 0;
+      labelEl.textContent = label;
+      allLink.hidden = !isFootnote;
+      win.classList.toggle("fn-window-cite", !isFootnote);
+      activeAnchor = anchor;
+      anchor.classList.add("fn-ref-active");
+      positionOverContent();
+      win.hidden = false;
+      win.focus({ preventScroll: true });
+    }
+
+    function openFootnote(ref) {
+      var id = decodeURIComponent((ref.getAttribute("href") || "").slice(1));
+      var target = document.getElementById(id);
+      var def = target && target.closest(".footdef");
+      var para = def && def.querySelector(".footpara");
+      if (!para) { return false; }   /* can't find the text: let the link work normally */
+      var anchor = anchorFor(ref);
+      show("Footnote " + ref.textContent.trim(), para.cloneNode(true), true, anchor);
+      activeFnId = id;
+      return true;
+    }
+
+    function openCite(btn) {
+      var box = document.createElement("div");
+      box.className = "cite-window-text " + (btn.classList.contains("aside-ref") ? "aside-window-text" : "");
+      [].slice.call(btn._inline.childNodes).forEach(function (n) { box.appendChild(n.cloneNode(true)); });
+      show(btn._label || "Cite", box, false, btn);
+      activeFnId = "";
+    }
+
+    function isOpen() { return !!(win && !win.hidden); }
+
+    function close(refocus) {
+      if (!isOpen()) { return; }
+      win.hidden = true;
+      if (activeAnchor) {
+        activeAnchor.classList.remove("fn-ref-active");
+        if (refocus) { activeAnchor.focus({ preventScroll: true }); }
+      }
+      activeAnchor = null;
+      activeFnId = "";
+    }
+
+    /* Goes to the footnote in the Footnotes section. Uses the URL #fragment, so the browser's
+       Back button returns to the text; also remembers what the reader clicked, so that clicking
+       the footnote's own number there comes back to THAT place — org's own backlink only knows
+       the first place a footnote is cited (and can't reach one hidden inside a cite). */
+    function goToFootnote(id, anchor) {
+      var target = document.getElementById(id);
+      if (!target) { return; }
+      returnFnId = id;
+      returnAnchor = anchor || null;
+      if (window.location.hash === "#" + id) { target.scrollIntoView(); }
+      else { window.location.hash = id; }
+      var def = target.closest(".footdef");
+      if (def) {
+        def.classList.remove("fn-def-flash");
+        void def.offsetWidth;            /* restart the highlight if it's already running */
+        def.classList.add("fn-def-flash");
+      }
+    }
+
+    document.addEventListener("click", function (e) {
+      if (e.defaultPrevented || e.button !== 0) { return; }
+      var t = e.target;
+
+      var cb = t.closest && t.closest("button.inline-ref");
+      if (cb && cb._inline) {
+        e.preventDefault();
+        if (isOpen() && activeAnchor === cb) { close(true); } else { openCite(cb); }
+        return;
+      }
+
+      var ref = t.closest && t.closest("a.footref");
+      if (ref) {
+        if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) { return; }
+        /* A second click on the same reference closes the window (a toggle). */
+        if (isOpen() && activeFnId && anchorFor(ref) === activeAnchor && !win.contains(ref) &&
+            activeFnId === decodeURIComponent((ref.getAttribute("href") || "").slice(1))) {
+          e.preventDefault(); close(true); return;
+        }
+        if (openFootnote(ref)) { e.preventDefault(); }
+        return;
+      }
+
+      /* Footnote number in the Footnotes section, after "See all footnotes": return to the
+         exact place the reader clicked. */
+      var num = t.closest && t.closest("a.footnum");
+      if (num && returnAnchor && num.id === returnFnId) {
+        e.preventDefault();
+        var back = returnAnchor;
+        returnAnchor = null; returnFnId = "";
+        if (back.id) { window.location.hash = back.id; } else { back.scrollIntoView({ block: "center" }); }
+        back.focus({ preventScroll: true });
+        return;
+      }
+      /* Any other footnote number whose reference is hidden inside a cite: go to that cite's
+         "Cite" link instead (the browser can't scroll to an element that isn't displayed). */
+      if (num) {
+        var refEl = document.getElementById(decodeURIComponent((num.getAttribute("href") || "").slice(1)));
+        var hidden = refEl && refEl.closest(".inline-collapsed");
+        if (hidden && hidden._citeRef) {
+          e.preventDefault();
+          var link = hidden._citeRef;
+          if (link.id) { window.location.hash = link.id; } else { link.scrollIntoView({ block: "center" }); }
+          link.focus({ preventScroll: true });
+          link.classList.remove("fn-def-flash");
+          void link.offsetWidth;
+          link.classList.add("fn-def-flash");
+          return;
+        }
+      }
+
+      /* A click anywhere outside the open window closes it. */
+      if (isOpen() && !win.contains(t)) { close(false); }
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && isOpen()) { close(true); }
+    });
+
+    window.addEventListener("resize", function () {
+      if (isOpen()) { positionOverContent(); }
+    });
+  }
+
+  /* ================================================================== *
    * INIT  —  run everything on DOMContentLoaded
    * ================================================================== */
 
@@ -247,6 +542,7 @@
     initTocCollapse();   /* must run after initLighthouse */
     initExternalLinks();
     initTocTop();
+    initFootnotePopup();
   }
 
   if (document.readyState === "loading") {
@@ -285,20 +581,20 @@
     // Clause (and notes)" becomes "Entire Agreement Clause". Case-insensitive; add more as needed.
     titleSuffixesToStrip: ['(and notes)'],
 
-    // Text put in front of the Rule title in the copy ('' for none).
+    // Text put in front of the Clause title in the copy ('' for none).
     titlePrefix: 'ADDENDUM: ',
-    // Drop the Rule's own section number ("4.1.") from its title. Sub-provision numbers
+    // Drop the Clause's own section number ("4.1.") from its title. Sub-provision numbers
     // ("4.1.1.") are kept by stripSectionNumbers: false.
-    stripRuleTitleNumber: true,
+    stripClauseTitleNumber: true,
 
     // Certification inserted right after the title (HTML allowed; '' to disable).
     // {date} = the copier's local date as YYYY-MM-DD; {rule} = the Clause's section number,
     // e.g. "4.1"; {url} = link to that Clause on the published site. If the Clause has no number, legendNoNumberHtml is used instead. To restore emphasis, wrap text in <i>/<b>.
-    legendHtml: 'Copied and pasted {date} from <a href="{url}">Rule {rule}</a> of the Diamond Lane Contract Rules at ' +
+    legendHtml: 'Copied and pasted {date} from <a href="{url}">Clause {rule}</a> of the Diamond Lane Contract Clauses at ' +
                 '<a href="https://diamondlanerules.org">https://diamondlanerules.org</a> \u2014 ' +
                 'each party certifies that it has not changed the text below ' +
                 'from the Diamond Lane version without redlining it.',
-    legendNoNumberHtml: 'Copied and pasted {date} from the Diamond Lane Rules at ' +
+    legendNoNumberHtml: 'Copied and pasted {date} from the Diamond Lane Contract Clauses at ' +
                 '<a href="https://diamondlanerules.org">https://diamondlanerules.org</a> \u2014 ' +
                 'each party certifies that it has not changed the text below ' +
                 'from the Diamond Lane version without redlining it.',
@@ -322,26 +618,26 @@
     termReplacements: [],
 
     // Comments always show in full now — no click-to-expand. (.cmtry is the older export class;
-    // .cmt is the current one; both are matched so older pages still work.) This selector is used
+      // .cmt is the current one; both are matched so older pages still work.) This selector is used
     // to hide comments in "Clauses only" mode (setClausesOnly) and, via removeSelectors below, to
     // exclude them when building an Addendum or record copy.
     commentSelector: '.cmtry, .cmt',
 
-    // "Hide notes" / "Show notes" button in each Clause's title (next to "Add to Addendum"):
-    // toggles that one Clause's notes on and off. A "note" is a container with one of these
-    // classes whose own heading (its first child) is at the level shown. A Clause with no such
-    // notes gets no button. (Labels are in diamond-lane.css, on .cr-notes-toggle::before.)
+    // "Show notes" / "Hide notes" button in each Clause's title (next to "Add to Addendum"):
+    // opens or closes every Comment (.cmt / .cmtry) in that Clause. A Clause with no Comments
+    // gets no button. (Labels are in diamond-lane.css, on .cr-notes-toggle::before.)
     notesToggleButton: true,
-    notesToggleTargets: [
-      { cls: 'cmt',   heading: 'H5' },   // Comments (current export)
-      { cls: 'cmtry', heading: 'H6' },   // Comments (older export)
-      { cls: 'addl',  heading: 'H4' }    // Additional material
-    ],
+
+    // Each Comment's own heading ("Comment:") becomes a click-to-open toggle: the heading shows,
+    // the text under it starts closed. The "Show notes" button above opens or closes all of one
+    // Clause's Comments at once (and needs this on). Which heading counts, per Comment class:
+    collapsibleComments: true,
+    commentToggleHeadings: { cmt: 'H5', cmtry: 'H6' },
 
     // "Add to Addendum" button + "Build Addendum": collect Clauses, then compile them into one
     // standalone HTML page (Print / Save as PDF from there). Runs entirely in the browser.
     addendumButton: true,
-    addendumTitle: 'Diamond Lane Custom Rule Addendum',
+    addendumTitle: 'Diamond Lane Custom Clause Addendum',
     // {date} = generation date (YYYY-MM-DD); {count} = number of Clauses.
     // "Show Clauses Only": a live reading-mode toggle, next to the full-document button. Hides,
     // for every Clause written with "Clause text" boxes, everything except the Clause's own title
@@ -349,29 +645,29 @@
     // (explanatory framing prose, "Clause text" labels, comments, additional material, contents
     // lists). A Clause with no boxes (the older style) is untouched either way, since for it
     // there's no separate framing layer to hide.
-    clausesOnlyLabel: 'Rules only',
-    clausesOnlyActiveLabel: 'Rules + notes',
+    clausesOnlyLabel: 'Clauses only',
+    clausesOnlyActiveLabel: 'Clauses + notes',
     // "Build Full Document": every Clause on the page, top to bottom, no selection needed.
-    fullDocButtonLabel: 'Create record copy w/ all Rules',
-    fullDocTitle: 'The Diamond Lane Rules',
+    fullDocButtonLabel: 'Create record copy w/ all Clauses',
+    fullDocTitle: 'The Diamond Lane Clauses',
     // {timestamp} = UTC date/time when built, e.g. "2026-09-21 21:47 UTC". {url} = the site link below.
     fullDocSubtitleHtml: 'Downloaded {timestamp} from <a href="{url}">{url}</a>',
-    fullDocUrl: 'https://diamondlanerules.org',
-    fullDocFileBase: 'Diamond-Lane-Rules',
+    fullDocUrl: 'https://diamondlaneclauses.org',
+    fullDocFileBase: 'Diamond-Lane-Clauses',
 
     // {timestamp} = UTC date/time when built, e.g. "2026-09-29 19:50 UTC"; {count} = number of
     // Clauses included.
-    addendumPrefaceHtml: 'Generated {timestamp} (without annotations) from the Diamond Lane Rules at ' +
-                '<a href="https://diamondlanerules.org">https://diamondlanerules.org</a> \u2014 ' +
+    addendumPrefaceHtml: 'Generated {timestamp} (without annotations) from the Diamond Lane Clauses at ' +
+                '<a href="https://diamondlanerules.org">https://diamondlaneclauses.org</a> \u2014 ' +
                 'each party certifies that it has not changed the text below ' +
                 'from the Diamond Lane version without redlining it.',
-    contentsLabel: 'Rules included:',   // list of the included Rules under the preface ('' = no list)
+    contentsLabel: 'Clauses included:',   // list of the included Clauses under the preface ('' = no list)
     // Build Full Document only: group Clauses under the chapter (<h2>) each one falls under on the
     // live page, in document order. Each chapter starts on a new page, with its own title and a
     // local table of contents (Clauses only, not their numbered sub-provisions).
     groupIntoChapters: true,
     chapterTitleHtml: 'Chapter {num}&nbsp;&nbsp;&nbsp;{title}',
-    chapterContentsLabel: 'Rules in this chapter:',
+    chapterContentsLabel: 'Clauses in this chapter:',
     // Full-Document main table of contents lists chapters, not individual Clauses.
     fullDocContentsLabel: 'Chapters:',
     // Body text (paragraphs, lists, the "Source:" line, contents lists) in the generated page.
@@ -408,7 +704,7 @@
     stripSoftHyphens: true,     // remove U+00AD (&shy;) so Word text stays searchable
     // Internal links (href="#...") become absolute links into the published Protocol.
     // Set to '' to strip them to plain text instead.
-    internalLinkBase: 'https://diamondlanerules.org/',
+    internalLinkBase: 'https://diamondlaneclauses.org/',
     removeSelectors: [          // everything matching is deleted from the copy
       '[class~="cmtry"]',       // commentary - older export class (any element, incl. outline-N cmtry containers)
       '[class~="cmt"]',         // commentary - current export class
@@ -419,6 +715,7 @@
       '.see-addl',              // "(See also the additional notes at § …)" pointers
       '.section-expander', '.section-expander-wrapper',
       'cite', 'aside', '.cite-toggle', '.aside-toggle',
+      '.inline-ref',            // "Cite" / "Aside" links that stand in for hidden cites and asides (Part 1)
       '.copy-rule-btn',
       '[data-copy-rule]',
       '.copy-rule-add',
@@ -437,7 +734,7 @@
   var KEEP_ATTRS = { a: ['href'], td: ['colspan', 'rowspan'], th: ['colspan', 'rowspan'], ol: ['start'] };
   var WS = /[ \t\r\n]+/g;
 
-  /* ---------- locate Rules ---------- */
+  /* ---------- locate Clauses ---------- */
 
   // Org sometimes nests a headline's deeper descendants inside its own container div, and
   // sometimes exports them as flat siblings of it instead (their nominal heading level is still
@@ -474,7 +771,7 @@
   // A Clause is any .pr-top whose own container isn't itself sitting inside another Clause (that
   // would make it a distinct, already-nonexistent case now that "Clause text" boxes use their own
   // class — see CONFIG.clauseTextSelector — but the check is cheap insurance either way).
-  function findRuleHeadings() {
+  function findClauseHeadings() {
     var out = [];
     document.querySelectorAll(CONFIG.ruleContainerSelector).forEach(function (box) {
       if (box.closest(CONFIG.commentSelector)) return;
@@ -497,7 +794,7 @@
   // Org wraps heading + own text in <div class="outline-N ...">. Gathers h plus everything at a
   // deeper level up to the next heading at h's own level or shallower, whether that content is
   // nested inside h's container in the HTML or laid out as flat siblings of it.
-  function cloneRule(h) {
+  function cloneClause(h) {
     var p = h.parentElement, hasWrap = p && /(^|\s)outline-\d+(\s|$)/.test(p.className);
     var root = hasWrap ? p.cloneNode(true) : document.createElement('div');
     var covered = hasWrap ? [p] : [];
@@ -630,7 +927,7 @@
     var title = root.querySelector(HEADING);
     if (CONFIG.stripSectionNumbers) {
       root.querySelectorAll('[class*="section-number-"]').forEach(remove);
-    } else if (CONFIG.stripRuleTitleNumber && !opts.addendum && title) {
+    } else if (CONFIG.stripClauseTitleNumber && !opts.addendum && title) {
       title.querySelectorAll('[class*="section-number-"]').forEach(remove);
     }
     if (CONFIG.stripFootnoteRefs) {
@@ -759,7 +1056,7 @@
   // A chapter heading's title text, with its own number ("6.") and any removed elements (comments,
   // buttons) stripped — e.g. "Payments" from "6.  Payments".
   // When every included Clause traces back to the SAME chapter, and that chapter is one marked
-  // for this (CONFIG.chapterAddendumSelector, e.g. "Ground Rules Addendum"), its bare title (no
+  // for this (CONFIG.chapterAddendumSelector, e.g. "Clauses Addendum"), its bare title (no
   // number, no "Chapter" word) — used to label this Addendum as that chapter's own package.
   // '' for an ordinary Addendum spanning several chapters, or none at all.
   function singleChapterTitleFor(ids) {
@@ -781,7 +1078,7 @@
     var h = headingForId(id);
     if (!h) return null;
     var num = ruleNumber(h);               // read from the live heading, before cleaning
-    var root = clean(cloneRule(h));
+    var root = clean(cloneClause(h));
     [].slice.call(root.childNodes).forEach(function (n) {   // whitespace-only gaps between blocks
       if (n.nodeType === 3 && !n.nodeValue.trim()) remove(n);
     });
@@ -837,7 +1134,7 @@
         'text/plain': new Blob([payload.text], { type: 'text/plain' })
       });
       return navigator.clipboard.write([item]).catch(function (err) {
-        console.warn('CopyRule: clipboard.write failed, trying fallback', err);
+        console.warn('CopyClause: clipboard.write failed, trying fallback', err);
         return legacyCopy(payload.text, payload.html);
       });
     }
@@ -903,7 +1200,7 @@
   function render() {
     [].slice.call(document.querySelectorAll('[data-add-addendum]')).forEach(function (b) {
       var on = state.ids.indexOf(b.getAttribute('data-add-addendum')) !== -1;
-      var label = on ? 'Remove this Rule from the Addendum' : 'Add this Rule to the Addendum';
+      var label = on ? 'Remove this Clause from the Addendum' : 'Add this Clause to the Addendum';
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
       b.setAttribute('aria-label', label);
       b.title = label;
@@ -912,7 +1209,7 @@
       var chH = document.getElementById(b.getAttribute('data-chapter-addn'));
       var ids = chH ? clauseIdsInChapter(chH) : [];
       var on = ids.length > 0 && ids.every(function (id) { return state.ids.indexOf(id) !== -1; });
-      var label = on ? 'Remove all Rules in this chapter from the Addendum' : 'Add all Rules in this chapter to the Addendum';
+      var label = on ? 'Remove all Clauses in this chapter from the Addendum' : 'Add all Clauses in this chapter to the Addendum';
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
       b.setAttribute('aria-label', label);
       b.title = label;
@@ -962,7 +1259,7 @@
 
   // Every top-level Clause whose chapter is exactly chapterHeading (see chapterHeadingFor).
   function clauseIdsInChapter(chapterHeading) {
-    return findRuleHeadings()
+    return findClauseHeadings()
       .filter(function (h) { return chapterHeadingFor(h) === chapterHeading; })
       .map(function (h) { return h.id; });
   }
@@ -996,7 +1293,7 @@
       state.ids = [];
       clearTimeout(undoTimer);
       undoTimer = setTimeout(function () { undoIds = null; msgHtml = ''; render(); }, CONFIG.undoSeconds * 1000);
-      msgHtml = 'Cleared ' + undoIds.length + ' Rule' + (undoIds.length === 1 ? '' : 's') +
+      msgHtml = 'Cleared ' + undoIds.length + ' Clause' + (undoIds.length === 1 ? '' : 's') +
                 '. <button type="button" data-cr-act="undo" style="margin-left:.4em">Undo</button>';
     } else if (act === 'undo') {
       if (!undoIds) return;
@@ -1066,7 +1363,7 @@
       var h = headingForId(id);
       if (!h) return;
       var base = +h.tagName.charAt(1);
-      var root = clean(extractOperativeContent(cloneRule(h)), { addendum: true, idToAnchor: opts.idToAnchor });
+      var root = clean(extractOperativeContent(cloneClause(h)), { addendum: true, idToAnchor: opts.idToAnchor });
       [].slice.call(root.childNodes).forEach(function (x) {
         if (x.nodeType === 3 && !x.nodeValue.trim()) remove(x);
       });
@@ -1110,7 +1407,7 @@
 
   // Every Clause on the page, top to bottom (document order), regardless of the Addendum list.
   function allClauseIds() {
-    return findRuleHeadings().map(function (h) { return h.id; });
+    return findClauseHeadings().map(function (h) { return h.id; });
   }
 
   // Groups ids into consecutive runs that share the same chapter heading (the live page's <h2>
@@ -1197,10 +1494,10 @@
     // "Word (.docx)": asks the page that built this Addendum (window.opener) to create the file.
     if (showWord) script += '(function(){var w=document.getElementById("word");if(!w)return;var m=document.getElementById("wordmsg");' +
       'w.addEventListener("click",function(){var o;' +
-      'try{o=window.opener;if(!o||o.closed||!o.CopyRule||!o.CopyRule.wordFile)throw 0;}catch(e){' +
+      'try{o=window.opener;if(!o||o.closed||!o.CopyClause||!o.CopyClause.wordFile)throw 0;}catch(e){' +
       'm.textContent="Word export needs the page that built this Addendum to still be open (and to be the published site, not a local file).";return;}' +
       'var t=w.textContent;w.disabled=true;w.textContent="Preparing\u2026";m.textContent="";' +
-      'o.CopyRule.wordFile(' + JSON.stringify(ids).replace(/</g, '\\u003c') + ',' + JSON.stringify(date) + ').then(function(b){' +
+      'o.CopyClause.wordFile(' + JSON.stringify(ids).replace(/</g, '\\u003c') + ',' + JSON.stringify(date) + ').then(function(b){' +
       'var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=w.getAttribute("data-file");' +
       'document.body.appendChild(a);a.click();document.body.removeChild(a);' +
       '}).catch(function(e){m.textContent="Could not create the Word file: "+((e&&e.message)||e);})' +
@@ -1228,7 +1525,7 @@
   }
 
   function openAddendum() {
-    openBuiltPage(buildAddendumHtml(), 'Add at least one Rule first.', 'Addendum');
+    openBuiltPage(buildAddendumHtml(), 'Add at least one Clause first.', 'Addendum');
   }
 
   // Every Clause on the page, top to bottom; no certification, since nothing was chosen or omitted.
@@ -1245,7 +1542,7 @@
       endMarker: '',
       fileBase: CONFIG.fullDocFileBase
     });
-    openBuiltPage(html, 'No Rules were found on this page.', 'document');
+    openBuiltPage(html, 'No Clauses were found on this page.', 'document');
   }
 
   /* ---------- Word (.docx) export ---------- */
@@ -1357,7 +1654,7 @@
     o = o || {};
     var ids = o.ids || state.ids;
     var secs = compileSections(ids);
-    if (!secs.length) return Promise.reject(new Error('no Rules selected'));
+    if (!secs.length) return Promise.reject(new Error('no Clauses selected'));
     var ctx = { lists: 0, breakNext: false }, kids = [], pf = document.createElement('p');
     var singleChapterTitle = singleChapterTitleFor(ids);
 
@@ -1421,7 +1718,7 @@
   // Needs docx.iife.js (CONFIG.docxLibUrl) on the site.
   function wordFile(ids, date) {
     var list = (ids || state.ids).filter(isClauseId);
-    if (!list.length) return Promise.reject(new Error('no Rules selected'));
+    if (!list.length) return Promise.reject(new Error('no Clauses selected'));
     return loadDocx().then(function (D) { return buildDocxBlob(D, { ids: list, date: date }); });
   }
 
@@ -1439,7 +1736,7 @@
       text: u,
       html: '<html><body><a href="' + esc(u) + '">' + esc(u) + '</a></body></html>'
     }).then(
-      function () { setMsg('Link copied (' + state.ids.length + ' Rule' + (state.ids.length === 1 ? '' : 's') + ').'); },
+      function () { setMsg('Link copied (' + state.ids.length + ' Clause' + (state.ids.length === 1 ? '' : 's') + ').'); },
       function () { setMsg('Could not copy automatically. Link: ' + esc(u)); }
     );
   }
@@ -1462,10 +1759,10 @@
     if (ids.length) {
       state.ids = ids;
       saveState();
-      setMsg('Loaded ' + ids.length + ' Rule' + (ids.length === 1 ? '' : 's') + ' from a shared link.' +
+      setMsg('Loaded ' + ids.length + ' Clause' + (ids.length === 1 ? '' : 's') + ' from a shared link.' +
              (bad ? ' ' + bad + ' not found.' : ''));
     } else {
-      setMsg('None of the Rules in that link were found.');
+      setMsg('None of the Clauses in that link were found.');
     }
     try { history.replaceState(null, '', window.location.pathname + window.location.hash); } catch (e) { }
   }
@@ -1509,10 +1806,10 @@
       }
     });
     // Per-Clause framing (the numbered sub-headings and their own prose, "Clause text" labels):
-    // only for Clauses that actually use the box pattern — gathered the same way cloneRule does,
+    // only for Clauses that actually use the box pattern — gathered the same way cloneClause does,
     // since this material can sit as genuine descendants or as flat siblings of the Clause's own
     // container. A Clause with no box anywhere in its range is left alone entirely.
-    findRuleHeadings().forEach(function (h) {
+    findClauseHeadings().forEach(function (h) {
       // A trailing tag on the Clause's own title (e.g. "(and notes)") describes material the
       // reader has just asked not to see, so it disappears too — same suffix list as the one used
       // when building a document (CONFIG.titleSuffixesToStrip).
@@ -1556,7 +1853,7 @@
   /* ---------- per-Clause "Hide notes" / "Show notes" ---------- */
 
   // The top-level elements making up Clause h — its own container plus any deeper-level
-  // sub-headings' containers laid out as flat siblings — gathered the same way cloneRule does.
+  // sub-headings' containers laid out as flat siblings — gathered the same way cloneClause does.
   function clauseRoots(h) {
     var p = h.parentElement, hasWrap = p && /(^|\s)outline-\d+(\s|$)/.test(p.className);
     var roots = [], covered = [];
@@ -1580,67 +1877,122 @@
     return roots;
   }
 
-  function isNoteBlock(el) {
-    var first = el.firstElementChild;
-    return !!first && CONFIG.notesToggleTargets.some(function (t) {
-      return el.classList.contains(t.cls) && first.tagName === t.heading;
-    });
-  }
-
-  // Every note block belonging to Clause h (outermost only — hiding one hides what's inside it).
-  function notesForClause(h) {
-    var sel = CONFIG.notesToggleTargets.map(function (t) { return '.' + t.cls; }).join(',');
+  // The click-to-open Comment headings (see addCommentToggles) belonging to Clause h, in order —
+  // whether the HTML nests them inside the Clause's .pr-top or lays them out as flat siblings.
+  function commentsForClause(h) {
     var found = [];
     clauseRoots(h).forEach(function (r) {
-      var cands = [r].concat([].slice.call(r.querySelectorAll(sel)));
+      var cands = [r].concat([].slice.call(r.querySelectorAll('[data-cmt-toggle]')));
       cands.forEach(function (el) {
-        if (el.matches(sel) && isNoteBlock(el) && found.indexOf(el) === -1) found.push(el);
+        if (el.hasAttribute('data-cmt-toggle') && found.indexOf(el) === -1) found.push(el);
       });
     });
-    return found.filter(function (el) {
-      return !found.some(function (o) { return o !== el && o.contains(el); });
-    });
+    return found;
   }
 
-  // Uses its own class (cr-notes-collapsed), separate from Clauses Only's cr-note-hidden, so the
-  // two never undo each other: leaving Clauses Only doesn't re-show notes a reader collapsed here.
+  function isCommentOpen(ch) {
+    var b = ch.querySelector('.cr-cmt-toggle');
+    return !!b && b.getAttribute('aria-expanded') === 'true';
+  }
+
+  // The Clause's button reads "Hide notes" only while every one of its Comments is open, and
+  // "Show notes" otherwise — so it stays truthful when a reader opens or closes Comments one at a time.
+  function syncClauseNotesButton(btn) {
+    var h = document.getElementById(btn.getAttribute('data-notes-toggle'));
+    var cs = h ? commentsForClause(h) : [];
+    var allOpen = cs.length > 0 && cs.every(isCommentOpen);
+    btn.setAttribute('aria-expanded', allOpen ? 'true' : 'false');
+  }
+
+  // Opens (or closes) every Comment in the Clause — the same open/close, with the same background
+  // change, as clicking each Comment's own heading.
   function setClauseNotes(btn, show) {
     var h = document.getElementById(btn.getAttribute('data-notes-toggle'));
     if (!h) return;
-    notesForClause(h).forEach(function (el) { el.classList.toggle('cr-notes-collapsed', !show); });
-    btn.setAttribute('aria-expanded', show ? 'true' : 'false');
+    commentsForClause(h).forEach(function (ch) { setCommentOpen(ch, show); });
+    syncClauseNotesButton(btn);
   }
 
-  // Following a link (or a URL #fragment) into a collapsed note re-opens that Clause's notes.
-  function revealHashTarget() {
-    var id = decodeURIComponent((window.location.hash || '').slice(1));
-    var el = id && document.getElementById(id);
-    var hidden = el && el.closest('.cr-notes-collapsed');
-    if (!hidden) return;
-    [].slice.call(document.querySelectorAll('[data-notes-toggle]')).some(function (b) {
-      var h = document.getElementById(b.getAttribute('data-notes-toggle'));
-      if (h && notesForClause(h).indexOf(hidden) !== -1) {
-        setClauseNotes(b, true);
-        el.scrollIntoView();
-        return true;
-      }
-      return false;
+  /* ---------- click-to-open Comment bodies ---------- */
+
+  // Everything in a Comment after its own heading — the .outline-text-5 body, plus any
+  // sub-headings Org nested under it — is what opens and closes.
+  function commentBodyParts(h) {
+    var out = [];
+    for (var s = h.nextElementSibling; s; s = s.nextElementSibling) out.push(s);
+    return out;
+  }
+
+  // hidden="until-found" (rather than a display:none class) lets a browser that supports it
+  // still find text inside a closed Comment with find-in-page, opening it when it does (the
+  // 'beforematch' listener below). Browsers that don't support it treat it as plain "hidden".
+  function setCommentOpen(h, open) {
+    commentBodyParts(h).forEach(function (el) {
+      if (open) el.removeAttribute('hidden'); else el.setAttribute('hidden', 'until-found');
+    });
+    var b = h.querySelector('.cr-cmt-toggle');
+    if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false');
+    // The Comment box itself: page-colored while closed, shaded while open (diamond-lane.css).
+    if (h.parentElement) h.parentElement.classList.toggle('cr-cmt-open', open);
+    // Keep the Clause's "Show notes" / "Hide notes" label in step (set by addNotesToggles).
+    if (h._crNotesBtn) syncClauseNotesButton(h._crNotesBtn);
+  }
+
+  // The heading keeps its id and stays a heading; its text moves into a button inside it, so the
+  // toggle works from the keyboard and screen readers announce it as expandable.
+  function addCommentToggles() {
+    var want = CONFIG.commentToggleHeadings || {};
+    document.querySelectorAll(CONFIG.commentSelector).forEach(function (box) {
+      var h = box.firstElementChild;
+      if (!h || h.hasAttribute('data-cmt-toggle')) return;
+      var ok = Object.keys(want).some(function (cls) { return box.classList.contains(cls) && h.tagName === want[cls]; });
+      if (!ok || !commentBodyParts(h).length) return;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cr-cmt-toggle';
+      b.title = 'Show or hide this comment';
+      while (h.firstChild) b.appendChild(h.firstChild);
+      h.appendChild(b);
+      h.setAttribute('data-cmt-toggle', '');
+      box.classList.add('cr-cmt-collapsible');
+      setCommentOpen(h, false);
+      commentBodyParts(h).forEach(function (el) {
+        el.addEventListener('beforematch', function () { setCommentOpen(h, true); });
+      });
     });
   }
 
+  // Following a link (or a URL #fragment) into a closed Comment opens it and scrolls to the target.
+  function revealHashTarget() {
+    var id = decodeURIComponent((window.location.hash || '').slice(1));
+    var el = id && document.getElementById(id);
+    if (!el) return;
+    var changed = false;
+    // Every closed Comment around the target (Comments can nest), innermost first.
+    for (var box = el.closest(CONFIG.commentSelector); box; box = box.parentElement && box.parentElement.closest(CONFIG.commentSelector)) {
+      var ch = box.firstElementChild;
+      if (ch && ch.hasAttribute('data-cmt-toggle')) {
+        var btn = ch.querySelector('.cr-cmt-toggle');
+        if (btn && btn.getAttribute('aria-expanded') !== 'true') { setCommentOpen(ch, true); changed = true; }
+      }
+    }
+    if (changed) el.scrollIntoView();
+  }
+
+  // Needs addCommentToggles to have run first: a Clause gets a button only if it has Comments.
   function addNotesToggles() {
-    findRuleHeadings().forEach(function (h) {
-      if (h.querySelector('[data-notes-toggle]') || !notesForClause(h).length) return;
+    findClauseHeadings().forEach(function (h) {
+      var cs = commentsForClause(h);
+      if (h.querySelector('[data-notes-toggle]') || !cs.length) return;
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'cr-notes-toggle';
       b.setAttribute('data-notes-toggle', h.id);
-      b.setAttribute('aria-expanded', 'true');
-      b.title = 'Show or hide the comments and additional material for this Clause';
+      b.title = 'Open or close all the comments for this Clause';
       h.appendChild(b);
+      cs.forEach(function (ch) { ch._crNotesBtn = b; });
+      syncClauseNotesButton(b);
     });
-    window.addEventListener('hashchange', revealHashTarget);
-    revealHashTarget();
   }
 
   function syncClausesOnlyButton() {
@@ -1685,6 +2037,14 @@
     var act = e.target.closest && e.target.closest('[data-cr-act]');
     if (act) { e.preventDefault(); panelAction(act); return; }
 
+    var ct = e.target.closest && e.target.closest('[data-cmt-toggle]');
+    if (ct && !e.target.closest('a')) {
+      e.preventDefault();
+      var cb = ct.querySelector('.cr-cmt-toggle');
+      setCommentOpen(ct, !(cb && cb.getAttribute('aria-expanded') === 'true'));
+      return;
+    }
+
     var nt = e.target.closest && e.target.closest('[data-notes-toggle]');
     if (nt) { e.preventDefault(); setClauseNotes(nt, nt.getAttribute('aria-expanded') !== 'true'); return; }
 
@@ -1696,26 +2056,26 @@
     e.preventDefault();
     var id = btn.getAttribute('data-copy-rule'), payload = build(id);
     if (!payload) {
-      console.warn('CopyRule: no heading found with id "' + id + '"');
+      console.warn('CopyClause: no heading found with id "' + id + '"');
       flash(btn, 'error');
       return;
     }
     writeClipboard(payload).then(
       function () { flash(btn, 'copied'); },
-      function (err) { console.warn('CopyRule: copy failed', err); flash(btn, 'error'); }
+      function (err) { console.warn('CopyClause: copy failed', err); flash(btn, 'error'); }
     );
   }
 
   function init() {
     addLiveSectionNumbers();
-    findRuleHeadings().forEach(function (h) {
+    findClauseHeadings().forEach(function (h) {
       if (CONFIG.autoButtons && !document.querySelector('[data-copy-rule="' + h.id + '"]')) {
         var b = document.createElement('button');
         b.type = 'button';
         b.className = 'copy-rule-btn';
         b.setAttribute('data-copy-rule', h.id);
-        b.setAttribute('aria-label', 'Copy this Rule to the clipboard (commentary omitted)');
-        b.title = 'Copy this Rule to the clipboard (commentary omitted)';
+        b.setAttribute('aria-label', 'Copy this Clause to the clipboard (commentary omitted)');
+        b.title = 'Copy this Clause to the clipboard (commentary omitted)';
         h.appendChild(b);
       }
     });
@@ -1723,7 +2083,7 @@
       addFullDocPanel();
     }
     if (CONFIG.addendumButton) {
-      findRuleHeadings().forEach(function (h) {
+      findClauseHeadings().forEach(function (h) {
         if (h.querySelector('[data-add-addendum]')) return;
         var a = document.createElement('button');
         a.type = 'button';
@@ -1747,11 +2107,14 @@
       render();
     }
     // After "Add to Addendum", so it sits to that button's right.
-    if (CONFIG.notesToggleButton) addNotesToggles();
+    if (CONFIG.collapsibleComments) addCommentToggles();
+    if (CONFIG.collapsibleComments && CONFIG.notesToggleButton) addNotesToggles();
+    window.addEventListener('hashchange', revealHashTarget);
+    revealHashTarget();
     document.addEventListener('click', onClick);
   }
 
-  window.CopyRule = { build: build, buildAddendumHtml: buildAddendumHtml, buildDocx: buildDocxBlob, wordFile: wordFile, shareUrl: shareUrl, state: state, config: CONFIG };
+  window.CopyClause = { build: build, buildAddendumHtml: buildAddendumHtml, buildDocx: buildDocxBlob, wordFile: wordFile, shareUrl: shareUrl, state: state, config: CONFIG };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
