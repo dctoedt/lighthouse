@@ -352,6 +352,7 @@ h4, h6 {
     margin: 3em 0 0.5em 0;
 }
 
+
 h5 {
     color: #444;
     font-weight: bold;
@@ -384,6 +385,7 @@ div.pr-alt .outline-5 h5 em {
     font-weight: normal;
     font-style: italic;
 }
+
 
 div.pr-top h6,
 div.pr-topp h6 {
@@ -694,7 +696,7 @@ div.pr-sub h4,
 div.pr-top div.outline-4 h4,
 div.pr-topp div.outline-4 h4 {
     font-family: sans-serif;
-    font-size: 1em;
+    font-size: 1.1em;
     margin-top: -1em;
     margin-bottom: -1em;
     text-wrap: balance;
