@@ -262,6 +262,11 @@
    *    or a second click on the same reference / "Cite" link; keyboard
    *    focus then returns to that reference or link. Ctrl/Cmd/Shift-click
    *    on a footnote reference still behaves as a normal link.
+   *
+   *    Hovering (mouse or trackpad only) over a reference or "Cite" /
+   *    "Aside" link also opens the window, after a short pause; it closes
+   *    shortly after the pointer leaves both the link and the window.
+   *    Clicking the link, or anywhere in the window, keeps it open.
    * ================================================================== */
 
   function initFootnotePopup() {
@@ -273,6 +278,8 @@
     var activeAnchor = null;  /* the reference or "Cite" link the reader clicked */
     var activeFnId = "";      /* e.g. "fn.WorldCC" when a footnote is showing */
     var returnFnId = "", returnAnchor = null;   /* remembered after "See all footnotes" */
+    var hoverMode = false;    /* true while the window was opened by hovering, not clicking */
+    var hoverTimer = null, closeTimer = null;
 
     /* Hides each body <aside>, and each top-level body <cite> not inside an aside, putting a
        small "Aside" / "Cite" link in its place. Returns how many it did. */
@@ -351,6 +358,9 @@
           '<a href="#" class="fn-window-return">Return to text</a>' +
         '</div>';
       document.body.appendChild(win);
+      /* A hover-opened window stays while the pointer is over it, and closes shortly after it leaves. */
+      win.addEventListener("mouseenter", function () { clearTimeout(closeTimer); });
+      win.addEventListener("mouseleave", function () { if (hoverMode) { scheduleClose(); } });
       bodyEl = win.querySelector(".fn-window-body");
       labelEl = win.querySelector("#fn-window-label");
       allLink = win.querySelector(".fn-window-all");
@@ -398,7 +408,7 @@
       return (c && c._citeRef) || el;
     }
 
-    function show(label, content, isFootnote, anchor) {
+    function show(label, content, isFootnote, anchor, viaHover) {
       if (!win) { build(); }
       if (activeAnchor) { activeAnchor.classList.remove("fn-ref-active"); }
       /* The copy must not duplicate ids already on the page (anchors, headings). */
@@ -414,33 +424,39 @@
       anchor.classList.add("fn-ref-active");
       positionOverContent();
       win.hidden = false;
-      win.focus({ preventScroll: true });
+      hoverMode = !!viaHover;
+      /* Opened by a click: move keyboard focus into the window. Opened by hovering: leave focus
+         where it is, since the reader hasn't chosen to interact yet. */
+      if (!viaHover) { win.focus({ preventScroll: true }); }
     }
 
-    function openFootnote(ref) {
+    function openFootnote(ref, viaHover) {
       var id = decodeURIComponent((ref.getAttribute("href") || "").slice(1));
       var target = document.getElementById(id);
       var def = target && target.closest(".footdef");
       var para = def && def.querySelector(".footpara");
       if (!para) { return false; }   /* can't find the text: let the link work normally */
       var anchor = anchorFor(ref);
-      show("Footnote " + ref.textContent.trim(), para.cloneNode(true), true, anchor);
+      show("Footnote " + ref.textContent.trim(), para.cloneNode(true), true, anchor, viaHover);
       activeFnId = id;
       return true;
     }
 
-    function openCite(btn) {
+    function openCite(btn, viaHover) {
       var box = document.createElement("div");
       box.className = "cite-window-text " + (btn.classList.contains("aside-ref") ? "aside-window-text" : "");
       [].slice.call(btn._inline.childNodes).forEach(function (n) { box.appendChild(n.cloneNode(true)); });
-      show(btn._label || "Cite", box, false, btn);
+      show(btn._label || "Cite", box, false, btn, viaHover);
       activeFnId = "";
     }
 
     function isOpen() { return !!(win && !win.hidden); }
 
     function close(refocus) {
+      clearTimeout(hoverTimer); clearTimeout(closeTimer);
       if (!isOpen()) { return; }
+      if (hoverMode) { refocus = false; }   /* focus never moved into a hover-opened window */
+      hoverMode = false;
       win.hidden = true;
       if (activeAnchor) {
         activeAnchor.classList.remove("fn-ref-active");
@@ -476,17 +492,23 @@
       var cb = t.closest && t.closest("button.inline-ref");
       if (cb && cb._inline) {
         e.preventDefault();
-        if (isOpen() && activeAnchor === cb) { close(true); } else { openCite(cb); }
+        clearTimeout(hoverTimer);
+        if (isShowing(cb)) {
+          if (hoverMode) { pin(); } else { close(true); }   /* hovered open, then clicked: keep it */
+        } else { openCite(cb); }
         return;
       }
 
       var ref = t.closest && t.closest("a.footref");
       if (ref) {
         if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) { return; }
-        /* A second click on the same reference closes the window (a toggle). */
-        if (isOpen() && activeFnId && anchorFor(ref) === activeAnchor && !win.contains(ref) &&
-            activeFnId === decodeURIComponent((ref.getAttribute("href") || "").slice(1))) {
-          e.preventDefault(); close(true); return;
+        clearTimeout(hoverTimer);
+        /* A second click on the same reference closes the window (a toggle) — unless the window
+           was opened by hovering, in which case the click keeps it open instead. */
+        if (!(win && win.contains(ref)) && isShowing(ref)) {
+          e.preventDefault();
+          if (hoverMode) { pin(); } else { close(true); }
+          return;
         }
         if (openFootnote(ref)) { e.preventDefault(); }
         return;
@@ -520,9 +542,66 @@
         }
       }
 
-      /* A click anywhere outside the open window closes it. */
+      /* A click anywhere outside the open window closes it; a click inside a hover-opened
+         window keeps it open (the reader is using it). */
       if (isOpen() && !win.contains(t)) { close(false); }
+      else if (isOpen() && hoverMode) { pin(); }
     });
+
+    /* ---- Hover: open after a short pause over a footnote reference or "Cite" / "Aside" link;
+       close shortly after the pointer leaves both it and the window. Mouse and trackpad only —
+       on touch screens, where there is no hover, clicking (tapping) works as before. ---- */
+
+    var HOVER_OPEN_MS = 300;    /* pause before opening, so sweeping the pointer across text doesn't flash windows */
+    var HOVER_CLOSE_MS = 700;   /* grace period to move the pointer from the reference down to the window */
+
+    /* Is the window currently showing what el refers to? */
+    function isShowing(el) {
+      if (!isOpen()) { return false; }
+      if (el.classList.contains("inline-ref")) { return activeAnchor === el && !activeFnId; }
+      return !!activeFnId && anchorFor(el) === activeAnchor &&
+             activeFnId === decodeURIComponent((el.getAttribute("href") || "").slice(1));
+    }
+
+    /* Turns a hover-opened window into a click-opened one: it stays until closed in the usual ways. */
+    function pin() {
+      clearTimeout(closeTimer);
+      hoverMode = false;
+      win.focus({ preventScroll: true });
+    }
+
+    function scheduleClose() {
+      clearTimeout(closeTimer);
+      closeTimer = setTimeout(function () { if (hoverMode) { close(false); } }, HOVER_CLOSE_MS);
+    }
+
+    function hoverTarget(node) {
+      var el = node && node.closest && node.closest("a.footref, button.inline-ref");
+      if (!el || (win && win.contains(el))) { return null; }   /* not references inside the window */
+      return el;
+    }
+
+    var canHover = window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    if (canHover) {
+      document.addEventListener("mouseover", function (e) {
+        var el = hoverTarget(e.target);
+        if (!el || (e.relatedTarget && el.contains(e.relatedTarget))) { return; }
+        clearTimeout(hoverTimer);
+        if (isShowing(el)) { clearTimeout(closeTimer); return; }
+        if (isOpen() && !hoverMode) { return; }   /* a clicked-open window isn't replaced by hovering */
+        hoverTimer = setTimeout(function () {
+          if (isOpen() && !hoverMode) { return; }
+          clearTimeout(closeTimer);
+          if (el.classList.contains("inline-ref")) { openCite(el, true); } else { openFootnote(el, true); }
+        }, HOVER_OPEN_MS);
+      });
+      document.addEventListener("mouseout", function (e) {
+        var el = hoverTarget(e.target);
+        if (!el || (e.relatedTarget && el.contains(e.relatedTarget))) { return; }
+        clearTimeout(hoverTimer);
+        if (isOpen() && hoverMode && isShowing(el)) { scheduleClose(); }
+      });
+    }
 
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && isOpen()) { close(true); }
