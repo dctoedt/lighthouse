@@ -493,12 +493,10 @@ span.section-number-4  {
     font-weight: normal;
 }
 
-/*
 div.pr-top span.section-number-3:before,
 div.pr-topp span.section-number-3:before {
     content: "Rule ";
 }
-*/
 
 div.chap span.section-number-2:after, 
 div.chap-rule span.section-number-2:after, 
@@ -753,10 +751,16 @@ div.pr-alt div.outline-5 h5 {
 }
 
 
-div.pr-top .outline-text-3 ul,
-div.pr-topp .outline-text-3 ul {
+div.pr-top div.outline-text-3 ul,
+div.pr-top .outline-text-4 ul,
+div.pr-topp .outline-text-4 ul {
     list-style: none;
+    font-family: serif;
+    line-height: 1.2em;
+    font-size: .9em;
 }
+
+
 
 
 div.cltxt ol li ul li {
@@ -1659,6 +1663,7 @@ div.footpara p:first-of-type {
 
 div.footpara p {
     color: #444;
+    margin:5em;
 }
 
 div.footpara div.alt p {
@@ -1673,6 +1678,7 @@ div.footdef {
     text-decoration: underline;
 }
 
+/*
 .footnum::before, .footref::before {
     content: "[fn.";
 }
@@ -1680,7 +1686,7 @@ div.footdef {
 .footnum::after, .footref::after {
     content: "]";
 }
-
+*/
 .footref {
     margin-left: 0;
     padding: 1px;
