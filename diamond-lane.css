@@ -85,6 +85,7 @@ red {
     font-size: 1.2em;
     hyphens: auto !important;
     line-height: 1.5em;
+    margin-right: 18%;
 }
 
 
@@ -1416,9 +1417,9 @@ img {
 .photo-CVN65 {
     display: block;
     float: right;
-    margin-right: -40px;
-    padding: 0 0 0.5rem 2.5rem;
-    width: 22%;
+    margin-top: -40px;
+    padding: 0 0 0.5rem 1rem;
+    width: 15%;
 }
 
 
@@ -1663,7 +1664,7 @@ div.footpara p:first-of-type {
 
 div.footpara p {
     color: #444;
-    margin:5em;
+    margin:1em 0;
 }
 
 div.footpara div.alt p {
