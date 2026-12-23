@@ -198,30 +198,6 @@ span.sh {
 }
 
 
-[role="doc-toc"] ul {
-    list-style: none;
-    padding-left: 0;
-    margin: 1em 0 1em 0;
-}
-
-[role="doc-toc"] ul li {
-    margin-top: 1em;
-}
-
-
-[role="doc-toc"] ul li ul {
-    margin: 0 1em 1em;
-}
-
-[role="doc-toc"] ul li ul li {
-    font-weight: normal;
-    margin-top: .5em;
-}
-
-[role="doc-toc"] ul li ul li ul {
-    margin: 0 2em;
-}
-
 div#outline-container-toc-chap-det h2 {
     display: none;
 }
@@ -762,6 +738,30 @@ div.pr-topp .outline-text-4 ul {
     margin-left: 10em;
 }
 
+
+[role="doc-toc"] ul {
+    list-style: none;
+    padding-left: 0;
+    margin: 1em 0 1em 1em !important;
+}
+
+[role="doc-toc"] ul li {
+    margin-top: 1em;
+}
+
+
+[role="doc-toc"] ul li ul {
+    margin: 0 1em 1em;
+}
+
+[role="doc-toc"] ul li ul li {
+    font-weight: normal;
+    margin-top: .5em;
+}
+
+[role="doc-toc"] ul li ul li ul {
+    margin: 0 2em;
+}
 
 
 
