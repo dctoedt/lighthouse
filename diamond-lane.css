@@ -648,6 +648,7 @@ div.pr-topp div.outline-4 {
        box nested inside it, so the box's left edge — set by its own margin-left above — lines up
        with the Clause title's, in both the normal view and "Clauses Only" mode. */
     font-family: sans-serif;
+    font-size: 1.1em;
 /*
     background-color: #e6f1ff;
 */
@@ -671,7 +672,7 @@ div.pr-sub h4,
 div.pr-top div.outline-4 h4,
 div.pr-topp div.outline-4 h4 {
     font-family: sans-serif;
-    font-size: 1.1em;
+    font-size: .95em;
     margin-top: -1em;
     margin-bottom: -1em;
     text-wrap: balance;
@@ -732,8 +733,8 @@ div.pr-top div.outline-text-3 ul,
 div.pr-top .outline-text-4 ul,
 div.pr-topp .outline-text-4 ul {
     list-style: none;
-    margin-left: 3em;
-    font-size: .9em;
+    margin-left: -1em; 
+    font-size: .8em;
     line-height: 1.5em;
 }
 
