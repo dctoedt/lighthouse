@@ -733,6 +733,8 @@ div.pr-top .outline-text-4 ul,
 div.pr-topp .outline-text-4 ul {
     list-style: none;
     margin-left: 3em;
+    font-size: .9em;
+    line-height: 1.5em;
 }
 
 
@@ -1187,6 +1189,12 @@ cite {
     font-family: sans-serif !important;
     font-size: .8em !important;
     margin: .5em 0 0 2.5em !important;
+}
+
+div.footpara cite {
+    display: inline !important;
+    font-size: 1em !important;
+    margin: 0 !important;
 }
 
 
