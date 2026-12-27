@@ -724,29 +724,29 @@
     // (explanatory framing prose, "Clause text" labels, comments, additional material, contents
     // lists). A Clause with no boxes (the older style) is untouched either way, since for it
     // there's no separate framing layer to hide.
-    clausesOnlyLabel: 'Rules only',
-    clausesOnlyActiveLabel: 'Rules + notes',
+    clausesOnlyLabel: 'Clauses only',
+    clausesOnlyActiveLabel: 'Clauses + notes',
     // "Build Full Document": every Clause on the page, top to bottom, no selection needed.
-    fullDocButtonLabel: 'Create record copy w/ all Rules',
-    fullDocTitle: 'Contract Diamond Lanes Rules',
+    fullDocButtonLabel: 'Create record copy w/ all Clauses',
+    fullDocTitle: 'Diamond Lane Contract Clauses',
     // {timestamp} = UTC date/time when built, e.g. "2026-09-21 21:47 UTC". {url} = the site link below.
     fullDocSubtitleHtml: 'Downloaded {timestamp} from <a href="{url}">{url}</a>',
     fullDocUrl: 'https://diamondlaneclauses.org',
-    fullDocFileBase: 'Contract-Diamond-Lane-Rules',
+    fullDocFileBase: 'Diamond-Lane-Contract-Clauses',
 
     // {timestamp} = UTC date/time when built, e.g. "2026-09-29 19:50 UTC"; {count} = number of
     // Clauses included.
-    addendumPrefaceHtml: 'Generated {timestamp} (without annotations) from the Contract Diamond Lane Rules at ' +
+    addendumPrefaceHtml: 'Generated {timestamp} (without annotations) from the Diamond Lane Contract Clauses at ' +
                 '<a href="https://diamondlanerules.org">https://diamondlanerules.org</a> \u2014 ' +
                 'each party certifies that it has not changed the text below ' +
                 'from the Diamond Lane version without redlining it.',
-    contentsLabel: 'Rules included:',   // list of the included Clauses under the preface ('' = no list)
+    contentsLabel: 'Clauses included:',   // list of the included Clauses under the preface ('' = no list)
     // Build Full Document only: group Clauses under the chapter (<h2>) each one falls under on the
     // live page, in document order. Each chapter starts on a new page, with its own title and a
     // local table of contents (Clauses only, not their numbered sub-provisions).
     groupIntoChapters: true,
     chapterTitleHtml: 'Chapter {num}&nbsp;&nbsp;&nbsp;{title}',
-    chapterContentsLabel: 'Rules in this chapter:',
+    chapterContentsLabel: 'Clauses in this chapter:',
     // Full-Document main table of contents lists chapters, not individual Clauses.
     fullDocContentsLabel: 'Chapters:',
     // Body text (paragraphs, lists, the "Source:" line, contents lists) in the generated page.
@@ -1288,7 +1288,7 @@
       var chH = document.getElementById(b.getAttribute('data-chapter-addn'));
       var ids = chH ? clauseIdsInChapter(chH) : [];
       var on = ids.length > 0 && ids.every(function (id) { return state.ids.indexOf(id) !== -1; });
-      var label = on ? 'Remove all Rules in this chapter from the Addendum' : 'Add all Rules in this chapter to the Addendum';
+      var label = on ? 'Remove all Clauses in this chapter from the Addendum' : 'Add all Clauses in this chapter to the Addendum';
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
       b.setAttribute('aria-label', label);
       b.title = label;
@@ -1621,7 +1621,7 @@
       endMarker: '',
       fileBase: CONFIG.fullDocFileBase
     });
-    openBuiltPage(html, 'No Rules were found on this page.', 'document');
+    openBuiltPage(html, 'No Clauses were found on this page.', 'document');
   }
 
   /* ---------- Word (.docx) export ---------- */
@@ -1733,7 +1733,7 @@
     o = o || {};
     var ids = o.ids || state.ids;
     var secs = compileSections(ids);
-    if (!secs.length) return Promise.reject(new Error('no Rules selected'));
+    if (!secs.length) return Promise.reject(new Error('no Clauses selected'));
     var ctx = { lists: 0, breakNext: false }, kids = [], pf = document.createElement('p');
     var singleChapterTitle = singleChapterTitleFor(ids);
 
@@ -1797,7 +1797,7 @@
   // Needs docx.iife.js (CONFIG.docxLibUrl) on the site.
   function wordFile(ids, date) {
     var list = (ids || state.ids).filter(isClauseId);
-    if (!list.length) return Promise.reject(new Error('no Rules selected'));
+    if (!list.length) return Promise.reject(new Error('no Clauses selected'));
     return loadDocx().then(function (D) { return buildDocxBlob(D, { ids: list, date: date }); });
   }
 
@@ -1841,7 +1841,7 @@
       setMsg('Loaded ' + ids.length + ' Clause' + (ids.length === 1 ? '' : 's') + ' from a shared link.' +
              (bad ? ' ' + bad + ' not found.' : ''));
     } else {
-      setMsg('None of the Rules in that link were found.');
+      setMsg('None of the Clauses in that link were found.');
     }
     try { history.replaceState(null, '', window.location.pathname + window.location.hash); } catch (e) { }
   }
