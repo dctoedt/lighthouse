@@ -472,7 +472,7 @@ span.section-number-4  {
 
 div.pr-top span.section-number-3:before,
 div.pr-topp span.section-number-3:before {
-    content: "Clause ";
+    content: "Model Practice ";
 }
 
 div.chap span.section-number-2:after, 
@@ -1156,6 +1156,14 @@ div.olnum ol li {
 }
 
 /* ========================================================================
+   LARGE/SMALL CAPS FOR ROLE-BASED PLACEHOLDER NAMES
+   ======================================================================== */
+
+.phold {
+    font-variant: small-caps;
+}
+
+/* ========================================================================
    STRIKETHROUGH
    ======================================================================== */
 
@@ -1187,7 +1195,6 @@ cite {
     display: inline-block !important;
     background-color: inherit !important;
     border: none !important;
-    font-family: sans-serif !important;
     font-size: .8em !important;
     margin: .5em 0 0 2.5em !important;
 }
