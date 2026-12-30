@@ -693,7 +693,7 @@
     // Visible-text renames applied to the copied text (not to link addresses). Case-sensitive
     // on purpose: lowercase "rule" (as in "overrule", "the general rule") is left alone.
     // The published text now says "Clause" itself, so this is empty: the copy is verbatim.
-    // Example, if ever needed:  [[/\bPractices?\b/g, 'Clause']]
+    // Example, if ever needed:  [[/\bModel rules?\b/g, 'Clause']]
     termReplacements: [],
 
     // Comments always show in full now — no click-to-expand. (.cmtry is the older export class;
@@ -718,16 +718,16 @@
     addendumButton: true,
     addendumTitle: 'Diamond Lane Custom Contract Addendum',
     // {date} = generation date (YYYY-MM-DD); {count} = number of Clauses.
-    // "Show Practices Only": a live reading-mode toggle, next to the full-document button. Hides,
+    // "Show Model rules Only": a live reading-mode toggle, next to the full-document button. Hides,
     // for every Clause written with "Clause text" boxes, everything except the Clause's own title
     // and those boxes — the same material a built Addendum or record copy already leaves out
     // (explanatory framing prose, "Clause text" labels, comments, additional material, contents
     // lists). A Clause with no boxes (the older style) is untouched either way, since for it
     // there's no separate framing layer to hide.
-    clausesOnlyLabel: 'Practices only',
-    clausesOnlyActiveLabel: 'Practices + notes',
-    // "Build Full Document": every Practice on the page, top to bottom, no selection needed.
-    fullDocButtonLabel: 'Create record copy w/ all Practices',
+    clausesOnlyLabel: 'Model rules only',
+    clausesOnlyActiveLabel: 'Model rules + notes',
+    // "Build Full Document": every model rule on the page, top to bottom, no selection needed.
+    fullDocButtonLabel: 'Create record copy w/ all model rules',
     fullDocTitle: 'Diamond Lane Contract Practices',
     // {timestamp} = UTC date/time when built, e.g. "2026-09-21 21:47 UTC". {url} = the site link below.
     fullDocSubtitleHtml: 'Downloaded {timestamp} from <a href="{url}">{url}</a>',
@@ -740,13 +740,13 @@
                 '<a href="https://diamondlanerules.org">https://diamondlanerules.org</a> \u2014 ' +
                 'each party certifies that it has not changed the text below ' +
                 'from the Diamond Lane version without redlining it.',
-    contentsLabel: 'Practices included:',   // list of the included Clauses under the preface ('' = no list)
+    contentsLabel: 'Model rules included:',   // list of the included Clauses under the preface ('' = no list)
     // Build Full Document only: group Clauses under the chapter (<h2>) each one falls under on the
     // live page, in document order. Each chapter starts on a new page, with its own title and a
     // local table of contents (Clauses only, not their numbered sub-provisions).
     groupIntoChapters: true,
     chapterTitleHtml: 'Chapter {num}&nbsp;&nbsp;&nbsp;{title}',
-    chapterContentsLabel: 'Practices in this chapter:',
+    chapterContentsLabel: 'Model rules in this chapter:',
     // Full-Document main table of contents lists chapters, not individual Clauses.
     fullDocContentsLabel: 'Chapters:',
     // Body text (paragraphs, lists, the "Source:" line, contents lists) in the generated page.
@@ -755,7 +755,7 @@
     bodyLineHeight: '1.6',
     bodyParagraphSpacing: '1.1em',   // space below each paragraph
     // Headings are <h1> ADDENDUM/full-document title, <h2 class="chapter-title"> chapter (Build
-    // Full Document only), <h2 class="clause-title"> Practice title, <h3 class="section-heading">
+    // Full Document only), <h2 class="clause-title"> Model rule title, <h3 class="section-heading">
     // numbered sub-provisions. Keep these in descending order: addendumTitleSize > chapterTitleSize
     // > clauseTitleSize > the section-heading size set on .section-heading below — which in turn
     // should stay a bit above bodyFontSize, so a section heading still reads as a heading.
@@ -1279,7 +1279,7 @@
   function render() {
     [].slice.call(document.querySelectorAll('[data-add-addendum]')).forEach(function (b) {
       var on = state.ids.indexOf(b.getAttribute('data-add-addendum')) !== -1;
-      var label = on ? 'Remove this Practice from the Addendum' : 'Add this Practice to the Addendum';
+      var label = on ? 'Remove this Model rule from the Addendum' : 'Add this model rule to the Addendum';
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
       b.setAttribute('aria-label', label);
       b.title = label;
@@ -1288,7 +1288,7 @@
       var chH = document.getElementById(b.getAttribute('data-chapter-addn'));
       var ids = chH ? clauseIdsInChapter(chH) : [];
       var on = ids.length > 0 && ids.every(function (id) { return state.ids.indexOf(id) !== -1; });
-      var label = on ? 'Remove all Practices in this chapter from the Addendum' : 'Add all Practices in this chapter to the Addendum';
+      var label = on ? 'Remove all model rules in this chapter from the Addendum' : 'Add all model rules in this chapter to the Addendum';
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
       b.setAttribute('aria-label', label);
       b.title = label;
@@ -1372,7 +1372,7 @@
       state.ids = [];
       clearTimeout(undoTimer);
       undoTimer = setTimeout(function () { undoIds = null; msgHtml = ''; render(); }, CONFIG.undoSeconds * 1000);
-      msgHtml = 'Cleared ' + undoIds.length + ' Practice' + (undoIds.length === 1 ? '' : 's') +
+      msgHtml = 'Cleared ' + undoIds.length + ' Model rule' + (undoIds.length === 1 ? '' : 's') +
                 '. <button type="button" data-cr-act="undo" style="margin-left:.4em">Undo</button>';
     } else if (act === 'undo') {
       if (!undoIds) return;
@@ -1604,7 +1604,7 @@
   }
 
   function openAddendum() {
-    openBuiltPage(buildAddendumHtml(), 'Add at least one Practice first.', 'Addendum');
+    openBuiltPage(buildAddendumHtml(), 'Add at least one model rule first.', 'Addendum');
   }
 
   // Every Clause on the page, top to bottom; no certification, since nothing was chosen or omitted.
@@ -1621,7 +1621,7 @@
       endMarker: '',
       fileBase: CONFIG.fullDocFileBase
     });
-    openBuiltPage(html, 'No Practices were found on this page.', 'document');
+    openBuiltPage(html, 'No model rules were found on this page.', 'document');
   }
 
   /* ---------- Word (.docx) export ---------- */
@@ -1733,7 +1733,7 @@
     o = o || {};
     var ids = o.ids || state.ids;
     var secs = compileSections(ids);
-    if (!secs.length) return Promise.reject(new Error('no Practices selected'));
+    if (!secs.length) return Promise.reject(new Error('no model rules selected'));
     var ctx = { lists: 0, breakNext: false }, kids = [], pf = document.createElement('p');
     var singleChapterTitle = singleChapterTitleFor(ids);
 
@@ -1797,7 +1797,7 @@
   // Needs docx.iife.js (CONFIG.docxLibUrl) on the site.
   function wordFile(ids, date) {
     var list = (ids || state.ids).filter(isClauseId);
-    if (!list.length) return Promise.reject(new Error('no Practices selected'));
+    if (!list.length) return Promise.reject(new Error('no model rules selected'));
     return loadDocx().then(function (D) { return buildDocxBlob(D, { ids: list, date: date }); });
   }
 
@@ -1815,7 +1815,7 @@
       text: u,
       html: '<html><body><a href="' + esc(u) + '">' + esc(u) + '</a></body></html>'
     }).then(
-      function () { setMsg('Link copied (' + state.ids.length + ' Practice' + (state.ids.length === 1 ? '' : 's') + ').'); },
+      function () { setMsg('Link copied (' + state.ids.length + ' Model rule' + (state.ids.length === 1 ? '' : 's') + ').'); },
       function () { setMsg('Could not copy automatically. Link: ' + esc(u)); }
     );
   }
@@ -1838,10 +1838,10 @@
     if (ids.length) {
       state.ids = ids;
       saveState();
-      setMsg('Loaded ' + ids.length + ' Practice' + (ids.length === 1 ? '' : 's') + ' from a shared link.' +
+      setMsg('Loaded ' + ids.length + ' model rule' + (ids.length === 1 ? '' : 's') + ' from a shared link.' +
              (bad ? ' ' + bad + ' not found.' : ''));
     } else {
-      setMsg('None of the Practices in that link were found.');
+      setMsg('None of the model rules in that link were found.');
     }
     try { history.replaceState(null, '', window.location.pathname + window.location.hash); } catch (e) { }
   }
@@ -2067,7 +2067,7 @@
       b.type = 'button';
       b.className = 'cr-notes-toggle';
       b.setAttribute('data-notes-toggle', h.id);
-      b.title = 'Open or close all the comments for this Practice';
+      b.title = 'Open or close all the comments for this model rule';
       h.appendChild(b);
       cs.forEach(function (ch) { ch._crNotesBtn = b; });
       syncClauseNotesButton(b);
@@ -2153,8 +2153,8 @@
         b.type = 'button';
         b.className = 'copy-rule-btn';
         b.setAttribute('data-copy-rule', h.id);
-        b.setAttribute('aria-label', 'Copy this Practice to the clipboard (commentary omitted)');
-        b.title = 'Copy this Practice to the clipboard (commentary omitted)';
+        b.setAttribute('aria-label', 'Copy this model rule to the clipboard (commentary omitted)');
+        b.title = 'Copy this model rule to the clipboard (commentary omitted)';
         h.appendChild(b);
       }
     });
