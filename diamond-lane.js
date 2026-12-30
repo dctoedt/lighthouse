@@ -693,7 +693,7 @@
     // Visible-text renames applied to the copied text (not to link addresses). Case-sensitive
     // on purpose: lowercase "rule" (as in "overrule", "the general rule") is left alone.
     // The published text now says "Clause" itself, so this is empty: the copy is verbatim.
-    // Example, if ever needed:  [[/\bRules?\b/g, 'Clause']]
+    // Example, if ever needed:  [[/\bPractices?\b/g, 'Clause']]
     termReplacements: [],
 
     // Comments always show in full now — no click-to-expand. (.cmtry is the older export class;
@@ -716,9 +716,9 @@
     // "Add to Addendum" button + "Build Addendum": collect Clauses, then compile them into one
     // standalone HTML page (Print / Save as PDF from there). Runs entirely in the browser.
     addendumButton: true,
-    addendumTitle: 'Diamond Lane Custom Practice Addendum',
+    addendumTitle: 'Diamond Lane Custom Contract Addendum',
     // {date} = generation date (YYYY-MM-DD); {count} = number of Clauses.
-    // "Show Rules Only": a live reading-mode toggle, next to the full-document button. Hides,
+    // "Show Practices Only": a live reading-mode toggle, next to the full-document button. Hides,
     // for every Clause written with "Clause text" boxes, everything except the Clause's own title
     // and those boxes — the same material a built Addendum or record copy already leaves out
     // (explanatory framing prose, "Clause text" labels, comments, additional material, contents
@@ -736,7 +736,7 @@
 
     // {timestamp} = UTC date/time when built, e.g. "2026-09-29 19:50 UTC"; {count} = number of
     // Clauses included.
-    addendumPrefaceHtml: 'Generated {timestamp} (without annotations) from the Diamond Lane Contract Practices at ' +
+    addendumPrefaceHtml: 'Generated {timestamp} (without annotations) from the Diamond Lane Contract Practices Handbook at ' +
                 '<a href="https://diamondlanerules.org">https://diamondlanerules.org</a> \u2014 ' +
                 'each party certifies that it has not changed the text below ' +
                 'from the Diamond Lane version without redlining it.',

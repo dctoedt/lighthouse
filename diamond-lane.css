@@ -470,10 +470,12 @@ span.section-number-4  {
     font-weight: normal;
 }
 
+
 div.pr-top span.section-number-3:before,
 div.pr-topp span.section-number-3:before {
-    content: "Model Practice ";
+    content: "Practice ";
 }
+
 
 div.chap span.section-number-2:after, 
 div.chap-rule span.section-number-2:after, 
@@ -571,7 +573,7 @@ div.pr-cont.outline-6 {
 
 .rule-ref {
     font-size: 0.85em;
-    white-space: nowrap;2
+    white-space: nowrap;
     color:  #2980B9;
 }
 ol.rule-table {
@@ -734,7 +736,7 @@ div.pr-top .outline-text-4 ul,
 div.pr-topp .outline-text-4 ul {
     list-style: none;
     margin-left: -1em; 
-    font-size: .8em;
+    font-size: .85em;
     line-height: 1.5em;
 }
 
