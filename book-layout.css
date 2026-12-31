@@ -1,0 +1,115 @@
+/* book-layout.css - PROTOTYPE three-column "book" look. Load AFTER diamond-lane.css.
+   Remove this file and book-layout.js to go back to the current look; neither original is changed.
+   Everything is screen-only, so print / PDF output still comes from diamond-lane.css. */
+
+:root {
+  /* For the two side columns only: the same family diamond-lane.css uses for contents lists.
+     Every other font family on the page comes from diamond-lane.css. */
+  --bk-nav: Arial, "Helvetica Neue", Helvetica, sans-serif;
+  --bk-ink: #343a40;
+  --bk-muted: #5f6871;
+  --bk-line: #dee2e6;
+  --bk-accent: #2573a7;      /* links and "you are here"; brown stays reserved for variable text */
+  --bk-side: 265px;
+  --bk-rail: 250px;
+  --bk-text: 700px;
+}
+
+/* ---------- typography, all screen widths ---------- */
+@media screen {
+  html, body { background: #fff; }
+  body { color: var(--bk-ink); line-height: 1.6; }
+  p, li, h4, h5, h6, .cmt p, .cmt li, div.cmt p { color: var(--bk-ink); }
+  h1, h2, h3, h4, h5, h6,
+  div.pr-top h3, div.pr-top div.outline-4 h4, div.pr-top div.outline-4 h5 {
+    font-weight: bold; color: var(--bk-ink); line-height: 1.25; hyphens: manual;
+  }
+  h1, h2, h3, h4, h5, h6, p, li { overflow-wrap: break-word; }
+  h1.title { font-size: 2.1em; margin-bottom: .35em; }
+  h2 { font-size: 1.8em; margin-top: 2.5em; }
+  h3, div.pr-top h3 { font-size: 1.3em; }
+  .subtitle { line-height: 1.45; font-size: 1.1em; }
+  a, a:visited { color: var(--bk-accent); }
+
+  div.pr-top div.outline-4 { font-size: 1em; }
+  div.pr-top.outline-3 { border: 1px solid var(--bk-line); border-top: 3px solid var(--bk-accent); border-radius: 4px; padding: 1.1em 1.3em .8em; margin-top: 3.5em; }
+  div.pr-top h3 { margin-left: 0; padding: 0; }
+  body.cr-clauses-only div.pr-top.outline-3 { border: 0; border-top: 1px solid var(--bk-line); }
+
+  /* comments: quiet callouts instead of full blue frames */
+  div.cmt, div.pr-top div.cmt { border: 0; border-left: 4px solid var(--bk-accent); border-radius: 0 4px 4px 0; background: #f6f9fb; box-shadow: none; margin: 1em 0; }
+  div.pr-top div.cmt.cr-cmt-collapsible:not(.cr-cmt-open), div.cmt.cr-cmt-collapsible:not(.cr-cmt-open) { background: transparent; border-left-color: var(--bk-line); }
+  div.cmt > h4:first-child, div.cmt > h5:first-child { font-size: .9em !important; color: var(--bk-accent); border-bottom: 0; }
+
+  [role="doc-toc"] * { font-size: .95rem; }
+  [role="doc-toc"] ul li, [role="doc-toc"] ul li ul li { margin: .2em 0; line-height: 1.4; }
+  .copy-rule-add, .cr-notes-toggle, .cr-chapter-add, .cr-fulldoc-btn, .cr-clauses-only-btn { color: var(--bk-accent); }
+  .cr-fulldoc-btn, .cr-clauses-only-btn { font-size: .8em; }
+  .copy-rule-add, .cr-notes-toggle, .cr-chapter-add { font-size: .52em; }
+  .copy-rule-add { margin-left: .9em; }
+}
+#bk-rail { display: none; }
+
+/* Collapsible Parts in the contents list (pinned column and hamburger drawer alike) */
+#lighthouse-toc-inner li.bk-part { margin: .6rem 0 0; }
+#lighthouse-toc-inner .bk-part-btn { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; width: 100%; padding: .3rem; border: 0; border-radius: 3px; background: none; cursor: pointer; text-align: left; color: var(--bk-ink); font: bold .82rem/1.3 var(--bk-nav); }
+#lighthouse-toc-inner .bk-part-btn:hover { color: var(--bk-accent); }
+#lighthouse-toc-inner .bk-part-btn:focus-visible { outline: 2px solid var(--bk-accent); }
+#lighthouse-toc-inner .bk-part-btn::after { content: "\25B8"; flex: none; font-weight: normal; color: var(--bk-muted); }
+#lighthouse-toc-inner .bk-part-btn[aria-expanded="true"]::after { content: "\25BE"; }
+#lighthouse-toc-inner li.bk-part-here > .bk-part-btn { color: var(--bk-accent); }
+#lighthouse-toc-inner li.bk-part > ul.bk-chapters { margin: 0 !important; padding-left: .7rem; }
+#lighthouse-toc-inner li.bk-part > ul.bk-chapters[hidden] { display: none !important; }
+
+/* ---------- three columns, wide screens only; narrower keeps the hamburger drawer ---------- */
+@media screen and (min-width: 1200px) {
+  html.bk-on { --bk-off: max(0px, calc((100vw - 1360px) / 2)); }
+  html.bk-on body { max-width: none; margin: 0; padding: 40px 20px 40px calc(var(--bk-off) + var(--bk-side) + 45px); }
+  html.bk-on #content { max-width: var(--bk-text); padding: 0; }
+  html.bk-on #menu-toggle, html.bk-on #sidebar-overlay { display: none; }
+
+  html.bk-on #lighthouse-toc { transform: none; transition: none; left: var(--bk-off); width: var(--bk-side); background: #fff; border: 0; box-shadow: none; z-index: 10; padding: 1.8rem .8rem 2rem 1.4rem; box-sizing: border-box; hyphens: manual; }
+  html.bk-on #lighthouse-toc > h2 { font: bold 1rem/1.25 var(--bk-nav); color: var(--bk-ink); border: 0; padding: 0; margin: 0 0 1rem; }
+  html.bk-on #lighthouse-toc-inner > ul { margin: 0 !important; }
+  html.bk-on #lighthouse-toc-inner li { margin: 0; }
+  html.bk-on #lighthouse-toc-inner li > ul, html.bk-on #lighthouse-toc-inner .toc-toggle { display: none; }
+  html.bk-on #lighthouse-toc-inner a { font-size: .82rem !important; line-height: 1.3; color: var(--bk-muted); padding: .2rem .3rem; display: block; background: none; font-weight: 400; }
+  html.bk-on #lighthouse-toc-inner a:hover { color: var(--bk-accent); }
+  html.bk-on #lighthouse-toc-inner li.bk-here > a { color: var(--bk-accent); font-weight: 600; }
+  html.bk-on #lighthouse-toc-inner li.bk-part > ul.bk-chapters { display: block; }
+
+  html.bk-on #bk-rail { display: block; position: fixed; top: 3.6rem; bottom: 1rem; overflow-y: auto; box-sizing: border-box;
+    left: calc(var(--bk-off) + var(--bk-side) + 45px + var(--bk-text) + 35px); width: var(--bk-rail); font: .8rem/1.35 var(--bk-nav); hyphens: manual; }
+  html.bk-on.bk-panel #bk-rail { bottom: calc(var(--bk-panel-h, 0px) + 2rem); }
+  #bk-rail .bk-rail-head { font-weight: 600; margin-bottom: .4rem; }
+  #bk-rail ul { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--bk-line); }
+  #bk-rail ul ul { border: 0; }
+  #bk-rail li { margin: 0; font-size: inherit; line-height: inherit; }
+  #bk-rail a { display: block; padding: .22rem .5rem .22rem .7rem; margin-left: -1px; color: var(--bk-ink); border-left: 2px solid transparent; }
+  #bk-rail ul ul a { padding-left: 1.5rem; margin-left: 0; color: var(--bk-muted); font-size: .75rem; }
+  #bk-rail a:hover { color: var(--bk-accent); }
+  #bk-rail a.bk-here { color: var(--bk-accent); font-weight: 600; border-left-color: var(--bk-accent); }
+  #bk-rail ul ul a.bk-here { border-left-color: transparent; }
+
+  /* the draft notice sits above the right-hand column */
+  html.bk-on #nla-notice { left: calc(var(--bk-off) + var(--bk-side) + 45px + var(--bk-text) + 35px) !important; right: auto !important; width: var(--bk-rail); box-sizing: border-box; white-space: normal; font: .7rem/1.3 var(--bk-nav); text-align: left; box-shadow: none; border-color: var(--bk-line); padding: .25rem .5rem; }
+  html.bk-on .cc, html.bk-on .photo-HOV-sign { margin-right: 0; }
+  html.bk-on .cr-panel { width: var(--bk-rail); }
+}
+
+/* Small laptops: same three columns, each a little narrower. */
+@media screen and (min-width: 1200px) and (max-width: 1339px) {
+  html.bk-on { --bk-off: 0px; --bk-side: 225px; --bk-rail: 205px; --bk-text: calc(100vw - 555px); }
+}
+
+@media screen and (max-width: 640px) {
+  h1.title { font-size: 1.9em; }
+  h2 { font-size: 1.6em; }
+  h3, div.pr-top h3 { font-size: 1.25em; }
+  .copy-rule-add, .cr-notes-toggle, .cr-chapter-add { font-size: .65em; }
+}
+
+/* Drawer: keep its title clear of the hamburger button. */
+@media screen and (max-width: 1199px) {
+  #lighthouse-toc > h2 { padding-left: 2.6rem; }
+}
