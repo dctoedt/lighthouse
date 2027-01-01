@@ -1,18 +1,17 @@
-/* book-layout.css - PROTOTYPE three-column "book" look. Load AFTER diamond-lane.css.
+/* book-layout.css - PROTOTYPE two-column "book" look. Load AFTER diamond-lane.css.
    Remove this file and book-layout.js to go back to the current look; neither original is changed.
    Everything is screen-only, so print / PDF output still comes from diamond-lane.css. */
 
 :root {
-  /* For the two side columns only: the same family diamond-lane.css uses for contents lists.
+  /* For the contents column only: the same family diamond-lane.css uses for contents lists.
      Every other font family on the page comes from diamond-lane.css. */
   --bk-nav: Arial, "Helvetica Neue", Helvetica, sans-serif;
   --bk-ink: #343a40;
   --bk-muted: #5f6871;
   --bk-line: #dee2e6;
   --bk-accent: #2573a7;      /* links and "you are here"; brown stays reserved for variable text */
-  --bk-side: 265px;
-  --bk-rail: 250px;
-  --bk-text: 700px;
+  --bk-side: 330px;          /* width of the contents column */
+  --bk-text: 740px;          /* width of the text column */
 }
 
 /* ---------- typography, all screen widths ---------- */
@@ -48,58 +47,47 @@
   .copy-rule-add, .cr-notes-toggle, .cr-chapter-add { font-size: .52em; }
   .copy-rule-add { margin-left: .9em; }
 }
-#bk-rail { display: none; }
 
-/* Collapsible Parts in the contents list (pinned column and hamburger drawer alike) */
-#lighthouse-toc-inner li.bk-part { margin: .6rem 0 0; }
-#lighthouse-toc-inner .bk-part-btn { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; width: 100%; padding: .3rem; border: 0; border-radius: 3px; background: none; cursor: pointer; text-align: left; color: var(--bk-ink); font: bold .82rem/1.3 var(--bk-nav); }
-#lighthouse-toc-inner .bk-part-btn:hover { color: var(--bk-accent); }
-#lighthouse-toc-inner .bk-part-btn:focus-visible { outline: 2px solid var(--bk-accent); }
-#lighthouse-toc-inner .bk-part-btn::after { content: "\25B8"; flex: none; font-weight: normal; color: var(--bk-muted); }
-#lighthouse-toc-inner .bk-part-btn[aria-expanded="true"]::after { content: "\25BE"; }
-#lighthouse-toc-inner li.bk-part-here > .bk-part-btn { color: var(--bk-accent); }
-#lighthouse-toc-inner li.bk-part > ul.bk-chapters { margin: 0 !important; padding-left: .7rem; }
-#lighthouse-toc-inner li.bk-part > ul.bk-chapters[hidden] { display: none !important; }
+/* ---------- the contents tree (pinned column and hamburger drawer alike) ---------- */
+#lighthouse-toc-inner ul { list-style: none; margin: 0 !important; padding: 0; }
+#lighthouse-toc-inner li > ul { padding-left: .85rem; }
+#lighthouse-toc-inner ul[hidden], #lighthouse-toc-inner li[hidden] { display: none !important; }
+#lighthouse-toc-inner li { position: relative; margin: 0; }
+#lighthouse-toc-inner li > a { display: block; padding: .24rem .3rem .24rem 1.25rem; font: normal .84rem/1.3 var(--bk-nav); font-size: .84rem !important; color: var(--bk-ink); background: none; }
+#lighthouse-toc-inner li li li > a, #lighthouse-toc-inner li li > a { color: var(--bk-muted); }
+#lighthouse-toc-inner a i { font-size: 1em !important; }
+#lighthouse-toc-inner li > a:hover { color: var(--bk-accent); }
+#lighthouse-toc-inner .bk-twist { position: absolute; left: 0; top: 0; width: 1.25rem; height: 1.55rem; padding: 0; border: 0; background: none; cursor: pointer; color: var(--bk-muted); font: .8rem/1.55rem var(--bk-nav); }
+#lighthouse-toc-inner .bk-twist::before, #lighthouse-toc-inner .bk-part-btn::before { content: "\25B8"; }
+#lighthouse-toc-inner .bk-twist[aria-expanded="true"]::before, #lighthouse-toc-inner .bk-part-btn[aria-expanded="true"]::before { content: "\25BE"; }
+#lighthouse-toc-inner .bk-twist:hover { color: var(--bk-accent); }
+#lighthouse-toc-inner button:focus-visible { outline: 2px solid var(--bk-accent); border-radius: 3px; }
+#lighthouse-toc-inner li.bk-part { margin-top: .5rem; }
+#lighthouse-toc-inner li.bk-part > ul { padding-left: .5rem; }
+#lighthouse-toc-inner .bk-part-btn { display: block; width: 100%; padding: .3rem .3rem .3rem 1.25rem; text-indent: -1rem; border: 0; background: none; cursor: pointer; text-align: left; color: var(--bk-ink); font: bold .84rem/1.3 var(--bk-nav); }
+#lighthouse-toc-inner .bk-part-btn::before { display: inline-block; width: 1rem; text-indent: 0; font-weight: normal; color: var(--bk-muted); }
+/* you are here: the branch in the accent color, the exact entry in bold */
+#lighthouse-toc-inner li.bk-on-path > a, #lighthouse-toc-inner li.bk-on-path > .bk-part-btn { color: var(--bk-accent); }
+#lighthouse-toc-inner li.bk-here > a { font-weight: bold; }
 
-/* ---------- three columns, wide screens only; narrower keeps the hamburger drawer ---------- */
-@media screen and (min-width: 1200px) {
-  html.bk-on { --bk-off: max(0px, calc((100vw - 1360px) / 2)); }
+/* ---------- two columns from 1024px up; narrower keeps the hamburger drawer ---------- */
+@media screen and (min-width: 1024px) {
+  html.bk-on { --bk-off: max(0px, calc((100vw - 1480px) / 2)); }
   html.bk-on body { max-width: none; margin: 0; padding: 40px 20px 40px calc(var(--bk-off) + var(--bk-side) + 45px); }
   html.bk-on #content { max-width: var(--bk-text); padding: 0; }
   html.bk-on #menu-toggle, html.bk-on #sidebar-overlay { display: none; }
 
-  html.bk-on #lighthouse-toc { transform: none; transition: none; left: var(--bk-off); width: var(--bk-side); background: #fff; border: 0; box-shadow: none; z-index: 10; padding: 1.8rem .8rem 2rem 1.4rem; box-sizing: border-box; hyphens: manual; }
-  html.bk-on #lighthouse-toc > h2 { font: bold 1rem/1.25 var(--bk-nav); color: var(--bk-ink); border: 0; padding: 0; margin: 0 0 1rem; }
-  html.bk-on #lighthouse-toc-inner > ul { margin: 0 !important; }
-  html.bk-on #lighthouse-toc-inner li { margin: 0; }
-  html.bk-on #lighthouse-toc-inner li > ul, html.bk-on #lighthouse-toc-inner .toc-toggle { display: none; }
-  html.bk-on #lighthouse-toc-inner a { font-size: .82rem !important; line-height: 1.3; color: var(--bk-muted); padding: .2rem .3rem; display: block; background: none; font-weight: 400; }
-  html.bk-on #lighthouse-toc-inner a:hover { color: var(--bk-accent); }
-  html.bk-on #lighthouse-toc-inner li.bk-here > a { color: var(--bk-accent); font-weight: 600; }
-  html.bk-on #lighthouse-toc-inner li.bk-part > ul.bk-chapters { display: block; }
+  html.bk-on #lighthouse-toc { transform: none; transition: none; left: var(--bk-off); top: 3.7rem; width: var(--bk-side); height: calc(100vh - 3.7rem); background: #fff; border: 0; border-right: 1px solid var(--bk-line); box-shadow: none; z-index: 10; padding: .6rem .8rem 2rem 1.1rem; box-sizing: border-box; hyphens: manual; }
+  html.bk-on #lighthouse-toc > h2 { font: bold 1rem/1.25 var(--bk-nav); color: var(--bk-ink); border: 0; padding: 0 0 0 .2rem; margin: 0 0 .7rem; }
 
-  html.bk-on #bk-rail { display: block; position: fixed; top: 3.6rem; bottom: 1rem; overflow-y: auto; box-sizing: border-box;
-    left: calc(var(--bk-off) + var(--bk-side) + 45px + var(--bk-text) + 35px); width: var(--bk-rail); font: .8rem/1.35 var(--bk-nav); hyphens: manual; }
-  html.bk-on.bk-panel #bk-rail { bottom: calc(var(--bk-panel-h, 0px) + 2rem); }
-  #bk-rail .bk-rail-head { font-weight: 600; margin-bottom: .4rem; }
-  #bk-rail ul { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--bk-line); }
-  #bk-rail ul ul { border: 0; }
-  #bk-rail li { margin: 0; font-size: inherit; line-height: inherit; }
-  #bk-rail a { display: block; padding: .22rem .5rem .22rem .7rem; margin-left: -1px; color: var(--bk-ink); border-left: 2px solid transparent; }
-  #bk-rail ul ul a { padding-left: 1.5rem; margin-left: 0; color: var(--bk-muted); font-size: .75rem; }
-  #bk-rail a:hover { color: var(--bk-accent); }
-  #bk-rail a.bk-here { color: var(--bk-accent); font-weight: 600; border-left-color: var(--bk-accent); }
-  #bk-rail ul ul a.bk-here { border-left-color: transparent; }
-
-  /* the draft notice sits above the right-hand column */
-  html.bk-on #nla-notice { left: calc(var(--bk-off) + var(--bk-side) + 45px + var(--bk-text) + 35px) !important; right: auto !important; width: var(--bk-rail); box-sizing: border-box; white-space: normal; font: .7rem/1.3 var(--bk-nav); text-align: left; box-shadow: none; border-color: var(--bk-line); padding: .25rem .5rem; }
+  /* the draft notice sits at the head of the left column */
+  html.bk-on #nla-notice { top: .7rem; left: calc(var(--bk-off) + 1.1rem) !important; right: auto !important; width: calc(var(--bk-side) - 2.2rem); box-sizing: border-box; white-space: normal; font: .7rem/1.3 var(--bk-nav); text-align: left; box-shadow: none; border-color: var(--bk-line); padding: .25rem .5rem; display: block; }
   html.bk-on .cc, html.bk-on .photo-HOV-sign { margin-right: 0; }
-  html.bk-on .cr-panel { width: var(--bk-rail); }
 }
 
-/* Small laptops: same three columns, each a little narrower. */
-@media screen and (min-width: 1200px) and (max-width: 1339px) {
-  html.bk-on { --bk-off: 0px; --bk-side: 225px; --bk-rail: 205px; --bk-text: calc(100vw - 555px); }
+/* Smaller laptops and tablets held sideways: a narrower column and text. */
+@media screen and (min-width: 1024px) and (max-width: 1199px) {
+  html.bk-on { --bk-side: 285px; --bk-text: calc(100vw - 375px); }
 }
 
 @media screen and (max-width: 640px) {
@@ -110,6 +98,6 @@
 }
 
 /* Drawer: keep its title clear of the hamburger button. */
-@media screen and (max-width: 1199px) {
+@media screen and (max-width: 1023px) {
   #lighthouse-toc > h2 { padding-left: 2.6rem; }
 }
