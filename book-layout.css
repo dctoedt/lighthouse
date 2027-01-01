@@ -1,6 +1,7 @@
 /* book-layout.css - PROTOTYPE two-column "book" look. Load AFTER diamond-lane.css.
    Remove this file and book-layout.js to go back to the current look; neither original is changed.
-   Everything is screen-only, so print / PDF output still comes from diamond-lane.css. */
+   The look is screen-only. Print / PDF output comes from diamond-lane.css, with the type-size
+   corrections in the "print" block at the end of this file. */
 
 :root {
   /* For the contents column only: the same family diamond-lane.css uses for contents lists.
@@ -100,4 +101,29 @@
 /* Drawer: keep its title clear of the hamburger button. */
 @media screen and (max-width: 1023px) {
   #lighthouse-toc > h2 { padding-left: 2.6rem; }
+}
+
+/* ---------- print: type size ----------
+   The wrapping rule matters most. diamond-lane.css prints each link's web address after the link;
+   one long address that can't wrap makes the page too wide, and the browser then shrinks EVERY
+   page to fit. This block also works on its own, pasted at the end of diamond-lane.css. */
+@media print {
+  body, body * { overflow-wrap: anywhere !important; }
+  a[href^="http"]::after { overflow-wrap: anywhere; word-break: break-word; font-size: 9pt; }
+  cite, cite.cite-collapsed { max-width: 100%; box-sizing: border-box; }
+  div.asis { margin-left: 0 !important; margin-right: 0 !important; }
+  table { max-width: 100%; margin-left: 0 !important; margin-right: 0 !important; }
+
+  body { font-size: 12pt !important; }
+  p, li, td, th, dt, dd { font-size: 12pt !important; }
+  h1 { font-size: 20pt !important; }
+  h2 { font-size: 17pt !important; }
+  h3, div.pr-top h3 { font-size: 14pt !important; }
+  h4, h5, h6, div.pr-top div.outline-4 h4 { font-size: 12pt !important; }
+  .cmt p, .cmt li, .cmtry p, .cmtry li,
+  div.cmt > h4:first-child, div.cmt > h5:first-child, div.cmtry > h6:first-child { font-size: 11pt !important; }
+  cite, cite p, cite li, aside, aside p, aside li { font-size: 10.5pt !important; }
+  div.footpara, div.footpara p, div.footpara li, div.footpara cite { font-size: 10.5pt !important; }
+  [role="doc-toc"] a, [role="doc-toc"] li, [role="doc-toc"] b { font-size: 11pt !important; }
+  [role="doc-toc"] a i, cite a, cite i, aside a, aside i { font-size: 1em !important; }
 }

@@ -54,8 +54,8 @@
       nlaNotice = document.createElement("div");
       nlaNotice.id = "nla-notice";
       nlaNotice.innerHTML =
-        'INCOMPLETE DRAFT — not a substitute for legal advice '
-        + '(<a href="#k-bound-NLA">see&nbsp;2.1.14</a>)';
+        'INCOMPLETE DRAFT — <b>not a substitute for licensed legal advice</b> '
+        + '(<a href="#k-bound-NLA">see detailed caution</a>)';
       document.body.insertBefore(nlaNotice, document.body.firstChild);
     }
 

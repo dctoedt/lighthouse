@@ -307,6 +307,8 @@ h2 {
     font-size: 0.8em;
 }
 
+
+
 /* Don't add "Chapter" before TOC headings */
 .toc h2::before,
 #outline-container-toc-chap h2::before {
@@ -322,6 +324,10 @@ h3 {
     line-height: 1.5;
 }
 
+div.chap h2,
+h4 {
+    text-wrap: balance;
+}
 
 h4, h6 {
     color: #444;
@@ -470,19 +476,27 @@ span.section-number-4  {
     font-weight: normal;
 }
 
+/*
 div.pr-top span.section-number-3:before,
 div.pr-topp span.section-number-3:before {
-    content: "Protocol ";
+    content: "Model Clause ";
 }
+*/
 
-div.chap span.section-number-2:after, 
 div.chap-rule span.section-number-2:after, 
 div.intro span.section-number-2:after, 
 span.section-number-3:after,
 span.section-number-4:after {
-    content: "  ";
+    content: "   ";
 }
 
+div.chap h2 {
+    text-align: center;
+}
+div.chap h2 span.section-number-2::after {
+    content: "\A";
+    white-space: pre;
+}
 
 dt {
     margin-top: 0em;
