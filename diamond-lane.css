@@ -325,6 +325,7 @@ h3 {
 }
 
 div.chap h2,
+h3,
 h4 {
     text-wrap: balance;
 }
