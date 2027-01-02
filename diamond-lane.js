@@ -724,29 +724,29 @@
     // (explanatory framing prose, "Clause text" labels, comments, additional material, contents
     // lists). A Clause with no boxes (the older style) is untouched either way, since for it
     // there's no separate framing layer to hide.
-    clausesOnlyLabel: 'Protocols only',
-    clausesOnlyActiveLabel: 'Protocols + notes',
-    // "Build Full Document": every Protocol on the page, top to bottom, no selection needed.
-    fullDocButtonLabel: 'Create record copy w/ all Protocols',
-    fullDocTitle: 'Diamond Lane Contract Protocols',
+    clausesOnlyLabel: 'Clauses only',
+    clausesOnlyActiveLabel: 'Clauses + notes',
+    // "Build Full Document": every Clause on the page, top to bottom, no selection needed.
+    fullDocButtonLabel: 'Create record copy w/ all Clauses',
+    fullDocTitle: 'Diamond Lane Contract Clause Proposals',
     // {timestamp} = UTC date/time when built, e.g. "2026-09-21 21:47 UTC". {url} = the site link below.
     fullDocSubtitleHtml: 'Downloaded {timestamp} from <a href="{url}">{url}</a>',
     fullDocUrl: 'https://diamondlaneclauses.org',
-    fullDocFileBase: 'Diamond-Lane-Contract-Protocols',
+    fullDocFileBase: 'Diamond-Lane-Contract-Clauses',
 
     // {timestamp} = UTC date/time when built, e.g. "2026-09-29 19:50 UTC"; {count} = number of
     // Clauses included.
-    addendumPrefaceHtml: 'Generated {timestamp} (without annotations) from the Diamond Lane Contract Protocols Handbook at ' +
-                '<a href="https://diamondlanerules.org">https://diamondlanerules.org</a> \u2014 ' +
+    addendumPrefaceHtml: 'Generated {timestamp} (without annotations) from the Contract Practice book at ' +
+                '<a href="https://contractpractice.org">https://contractpractice.org</a> \u2014 ' +
                 'each party certifies that it has not changed the text below ' +
                 'from the Diamond Lane version without redlining it.',
-    contentsLabel: 'Protocols included:',   // list of the included Clauses under the preface ('' = no list)
+    contentsLabel: 'Clauses included:',   // list of the included Clauses under the preface ('' = no list)
     // Build Full Document only: group Clauses under the chapter (<h2>) each one falls under on the
     // live page, in document order. Each chapter starts on a new page, with its own title and a
     // local table of contents (Clauses only, not their numbered sub-provisions).
     groupIntoChapters: true,
     chapterTitleHtml: 'Chapter {num}&nbsp;&nbsp;&nbsp;{title}',
-    chapterContentsLabel: 'Protocols in this chapter:',
+    chapterContentsLabel: 'Clauses in this chapter:',
     // Full-Document main table of contents lists chapters, not individual Clauses.
     fullDocContentsLabel: 'Chapters:',
     // Body text (paragraphs, lists, the "Source:" line, contents lists) in the generated page.
@@ -755,7 +755,7 @@
     bodyLineHeight: '1.6',
     bodyParagraphSpacing: '1.1em',   // space below each paragraph
     // Headings are <h1> ADDENDUM/full-document title, <h2 class="chapter-title"> chapter (Build
-    // Full Document only), <h2 class="clause-title"> Protocol title, <h3 class="section-heading">
+    // Full Document only), <h2 class="clause-title"> Clause title, <h3 class="section-heading">
     // numbered sub-provisions. Keep these in descending order: addendumTitleSize > chapterTitleSize
     // > clauseTitleSize > the section-heading size set on .section-heading below — which in turn
     // should stay a bit above bodyFontSize, so a section heading still reads as a heading.
@@ -781,7 +781,7 @@
     stripSectionNumbers: false, // true drops ALL section numbers from the copy
     stripFootnoteRefs: true,    // footnote refs would otherwise paste as stray digits
     stripSoftHyphens: true,     // remove U+00AD (&shy;) so Word text stays searchable
-    // Internal links (href="#...") become absolute links into the published Protocol.
+    // Internal links (href="#...") become absolute links into the published Clause.
     // Set to '' to strip them to plain text instead.
     internalLinkBase: 'https://diamondlanerules.org/',
     removeSelectors: [          // everything matching is deleted from the copy
@@ -1279,7 +1279,7 @@
   function render() {
     [].slice.call(document.querySelectorAll('[data-add-addendum]')).forEach(function (b) {
       var on = state.ids.indexOf(b.getAttribute('data-add-addendum')) !== -1;
-      var label = on ? 'Remove this Protocol from the Addendum' : 'Add this Protocol to the Addendum';
+      var label = on ? 'Remove this Clause from the Addendum' : 'Add this Clause to the Addendum';
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
       b.setAttribute('aria-label', label);
       b.title = label;
@@ -1288,7 +1288,7 @@
       var chH = document.getElementById(b.getAttribute('data-chapter-addn'));
       var ids = chH ? clauseIdsInChapter(chH) : [];
       var on = ids.length > 0 && ids.every(function (id) { return state.ids.indexOf(id) !== -1; });
-      var label = on ? 'Remove all Protocols in this chapter from the Addendum' : 'Add all Protocols in this chapter to the Addendum';
+      var label = on ? 'Remove all Clauses in this chapter from the Addendum' : 'Add all Clauses in this chapter to the Addendum';
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
       b.setAttribute('aria-label', label);
       b.title = label;
@@ -1372,7 +1372,7 @@
       state.ids = [];
       clearTimeout(undoTimer);
       undoTimer = setTimeout(function () { undoIds = null; msgHtml = ''; render(); }, CONFIG.undoSeconds * 1000);
-      msgHtml = 'Cleared ' + undoIds.length + ' Protocol' + (undoIds.length === 1 ? '' : 's') +
+      msgHtml = 'Cleared ' + undoIds.length + ' Clause' + (undoIds.length === 1 ? '' : 's') +
                 '. <button type="button" data-cr-act="undo" style="margin-left:.4em">Undo</button>';
     } else if (act === 'undo') {
       if (!undoIds) return;
@@ -1604,7 +1604,7 @@
   }
 
   function openAddendum() {
-    openBuiltPage(buildAddendumHtml(), 'Add at least one Protocol first.', 'Addendum');
+    openBuiltPage(buildAddendumHtml(), 'Add at least one Clause first.', 'Addendum');
   }
 
   // Every Clause on the page, top to bottom; no certification, since nothing was chosen or omitted.
@@ -1621,7 +1621,7 @@
       endMarker: '',
       fileBase: CONFIG.fullDocFileBase
     });
-    openBuiltPage(html, 'No Protocols were found on this page.', 'document');
+    openBuiltPage(html, 'No Clauses were found on this page.', 'document');
   }
 
   /* ---------- Word (.docx) export ---------- */
@@ -1733,7 +1733,7 @@
     o = o || {};
     var ids = o.ids || state.ids;
     var secs = compileSections(ids);
-    if (!secs.length) return Promise.reject(new Error('no Protocols selected'));
+    if (!secs.length) return Promise.reject(new Error('no Clauses selected'));
     var ctx = { lists: 0, breakNext: false }, kids = [], pf = document.createElement('p');
     var singleChapterTitle = singleChapterTitleFor(ids);
 
@@ -1797,7 +1797,7 @@
   // Needs docx.iife.js (CONFIG.docxLibUrl) on the site.
   function wordFile(ids, date) {
     var list = (ids || state.ids).filter(isClauseId);
-    if (!list.length) return Promise.reject(new Error('no Protocols selected'));
+    if (!list.length) return Promise.reject(new Error('no Clauses selected'));
     return loadDocx().then(function (D) { return buildDocxBlob(D, { ids: list, date: date }); });
   }
 
@@ -1815,7 +1815,7 @@
       text: u,
       html: '<html><body><a href="' + esc(u) + '">' + esc(u) + '</a></body></html>'
     }).then(
-      function () { setMsg('Link copied (' + state.ids.length + ' Protocol' + (state.ids.length === 1 ? '' : 's') + ').'); },
+      function () { setMsg('Link copied (' + state.ids.length + ' Clause' + (state.ids.length === 1 ? '' : 's') + ').'); },
       function () { setMsg('Could not copy automatically. Link: ' + esc(u)); }
     );
   }
@@ -1838,10 +1838,10 @@
     if (ids.length) {
       state.ids = ids;
       saveState();
-      setMsg('Loaded ' + ids.length + ' Protocol' + (ids.length === 1 ? '' : 's') + ' from a shared link.' +
+      setMsg('Loaded ' + ids.length + ' Clause' + (ids.length === 1 ? '' : 's') + ' from a shared link.' +
              (bad ? ' ' + bad + ' not found.' : ''));
     } else {
-      setMsg('None of the Protocols in that link were found.');
+      setMsg('None of the Clauses in that link were found.');
     }
     try { history.replaceState(null, '', window.location.pathname + window.location.hash); } catch (e) { }
   }
@@ -2067,7 +2067,7 @@
       b.type = 'button';
       b.className = 'cr-notes-toggle';
       b.setAttribute('data-notes-toggle', h.id);
-      b.title = 'Open or close all the comments for this Protocol';
+      b.title = 'Open or close all the comments for this Clause';
       h.appendChild(b);
       cs.forEach(function (ch) { ch._crNotesBtn = b; });
       syncClauseNotesButton(b);
@@ -2153,8 +2153,8 @@
         b.type = 'button';
         b.className = 'copy-rule-btn';
         b.setAttribute('data-copy-rule', h.id);
-        b.setAttribute('aria-label', 'Copy this Protocol to the clipboard (commentary omitted)');
-        b.title = 'Copy this Protocol to the clipboard (commentary omitted)';
+        b.setAttribute('aria-label', 'Copy this Clause to the clipboard (commentary omitted)');
+        b.title = 'Copy this Clause to the clipboard (commentary omitted)';
         h.appendChild(b);
       }
     });
